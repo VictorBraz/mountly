@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mountly: stream your Google Drive as a folder on Linux</title>
+<meta name="description" content="Mountly streams your Google Drive as a normal folder on Linux. Files download when you open them and are cached locally. Free and open source.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/favicon-256.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="./"><img src="assets/logo.png" alt="" width="32" height="32"><span>Mountly</span></a>
+  <nav aria-label="Main">
+    <a href="privacy/">Privacy</a>
+    <a href="terms/">Terms</a>
+    <a href="https://github.com/VictorBraz/mountly">GitHub</a>
+  </nav>
+</header>
+<main id="main">
+<section class="hero">
+  <img class="mark" src="assets/logo.png" alt="" width="96" height="96">
+  <h1>Mountly</h1>
+  <p class="lead">Stream your Google Drive as a folder on Linux</p>
+  <p class="sub">An open-source GNOME app built on rclone. Files are fetched when you open them, not synced in full.</p>
+  <p class="cta"><a class="btn" href="https://github.com/VictorBraz/mountly/releases/latest">Download</a> <a class="btn ghost" href="https://github.com/VictorBraz/mountly#install">Install guide</a></p>
+  <figure class="shot"><img src="assets/dashboard.png" alt="The Mountly dashboard showing the mounted Google Drive, cache usage and transfer status" width="680" height="520"></figure>
+</section>
+
+<section aria-labelledby="f">
+  <h2 id="f">Features</h2>
+  <ul class="cards">
+    <li><h3>On-demand download</h3><p>Drive appears at <code>~/Cloud/GoogleDrive</code> and in the Files sidebar. Files are fetched when you open them.</p></li>
+    <li><h3>Local cache</h3><p>Opened files are kept in a size-limited cache on your disk, so repeat opens are fast and cached files work offline.</p></li>
+    <li><h3>Automatic upload</h3><p>Changes are written to the cache first and uploaded to Drive in the background. Deletes go to the Drive trash.</p></li>
+    <li><h3>GNOME app</h3><p>A GTK4 and Libadwaita guide walks through setup, with a dashboard, settings and desktop notifications.</p></li>
+    <li><h3>Keyring storage</h3><p>Your sign-in and OAuth credentials live in the login keyring, never in config files or logs.</p></li>
+  </ul>
+  <p class="note">Mountly is a streaming mount, not a sync client, and not a full POSIX filesystem. See the <a href="https://github.com/VictorBraz/mountly/blob/main/docs/LIMITATIONS.md">limitations</a>.</p>
+</section>
+
+<section aria-labelledby="d">
+  <h2 id="d">Supported distributions</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th scope="col">Distribution</th><th scope="col">Versions</th><th scope="col">Package</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Ubuntu, Linux Mint, Pop!_OS</th><td>Ubuntu 24.04+, Mint 22+, Pop!_OS 24.04+</td><td><code>.deb</code></td></tr>
+      <tr><th scope="row">Debian</th><td>13 (trixie)</td><td><code>.deb</code></td></tr>
+      <tr><th scope="row">Fedora</th><td>40+</td><td><code>.rpm</code></td></tr>
+      <tr><th scope="row">openSUSE</th><td>Tumbleweed</td><td><code>.rpm</code></td></tr>
+      <tr><th scope="row">Arch, Manjaro, EndeavourOS</th><td>current</td><td><code>PKGBUILD</code></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">All need rclone 1.66 or newer. Ubuntu and Debian ship an older rclone, so install it separately.</p>
+</section>
+
+<section aria-labelledby="g">
+  <h2 id="g">Documentation</h2>
+  <ul class="links">
+    <li><a href="https://github.com/VictorBraz/mountly#readme">README</a> overview, features and how it works</li>
+    <li><a href="https://github.com/VictorBraz/mountly/blob/main/docs/INSTALL.md">INSTALL</a> build and install packages, upgrade rclone</li>
+    <li><a href="https://github.com/VictorBraz/mountly/blob/main/docs/OAUTH.md">OAUTH</a> create your own Google OAuth client</li>
+  </ul>
+</section>
+</main>
+<footer class="foot">
+  <nav aria-label="Footer"><a href="privacy/">Privacy</a> <span aria-hidden="true">·</span> <a href="terms/">Terms</a> <span aria-hidden="true">·</span> <a href="https://github.com/VictorBraz/mountly">GitHub</a></nav>
+  <p>Not affiliated with Google. Google Drive is a trademark of Google LLC.</p>
+</footer>
+</body>
+</html>

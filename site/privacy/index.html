@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy | Mountly</title>
+<meta name="description" content="Privacy policy for Mountly, an open-source app that mounts Google Drive on Linux.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon-64.png">
+<link rel="apple-touch-icon" href="../assets/favicon-256.png">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="../"><img src="../assets/logo.png" alt="" width="32" height="32"><span>Mountly</span></a>
+  <nav aria-label="Main">
+    <a href="../privacy/" aria-current="page">Privacy</a>
+    <a href="../terms/">Terms</a>
+    <a href="https://github.com/VictorBraz/mountly">GitHub</a>
+  </nav>
+</header>
+<main id="main">
+<article class="doc">
+<h1>Privacy Policy</h1>
+<p class="meta">Effective date: 2026-12-12</p>
+<p>Short version: Mountly runs on your computer and talks only to Google. The project has no servers, collects nothing and shares nothing.</p>
+
+<h2>Who we are</h2>
+<p>Mountly is an open-source project by VictorBraz, published at <a href="https://github.com/VictorBraz/mountly">github.com/VictorBraz/mountly</a>. To contact us, open an issue at <a href="https://github.com/VictorBraz/mountly/issues">GitHub Issues</a>, or use <a href="https://github.com/VictorBraz/mountly/security/advisories/new">private security advisories</a> for anything sensitive.</p>
+
+<h2>What Google data is accessed and why</h2>
+<p>Mountly requests one OAuth scope: <code>https://www.googleapis.com/auth/drive</code>. It is needed to list, read, write and delete the files you act on through the mounted folder, which is the whole purpose of the app. Mountly also reads your account email address and storage quota, and shows them in the app.</p>
+<p>The app and rclone, which performs the mount, contact only these hosts:</p>
+<ul>
+<li><code>accounts.google.com</code>, for sign-in</li>
+<li><code>oauth2.googleapis.com</code>, for tokens</li>
+<li><code>www.googleapis.com</code>, for the Drive API</li>
+</ul>
+<p>During sign-in, Google redirects your browser to a temporary page on <code>127.0.0.1</code> (loopback, on your own computer only). There are no connections to servers run by the project, and no telemetry, analytics, advertising or tracking.</p>
+<p>Mountly uses a Google OAuth client that you create in your own Google Cloud project. You may bring your own client; the project does not operate a shared one.</p>
+
+<h2>How data is stored</h2>
+<ul>
+<li>Your OAuth client ID, client secret and tokens are stored in the operating system keyring (Secret Service / libsecret) on your computer. They are not written to the config file, command lines or logs.</li>
+<li>Files you open are cached on your device in your user cache directory (by default <code>~/.cache/mountly</code>, configurable). The cache never leaves your device.</li>
+<li>The configuration file holds settings such as folder paths and cache limits. It contains no secrets.</li>
+</ul>
+
+<h2>Sharing</h2>
+<p>We do not collect, sell, rent or share your data, because we never receive it. Data moves only between your device and Google.</p>
+
+<h2>Limited Use disclosure</h2>
+<p>Mountly's use and transfer of information received from Google APIs to any other app will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+<h2>Retention and deletion</h2>
+<ul>
+<li><strong>Remove Account</strong> in Mountly settings forgets your sign-in and credentials on your computer.</li>
+<li>Clear the cache in the app, or delete the cache directory, to remove downloaded copies.</li>
+<li>Revoke Mountly's access to your Google account at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+</ul>
+<p>Files in your Google Drive stay in Drive until you delete them; deletes made through Mountly go to the Drive trash.</p>
+
+<h2>Security</h2>
+<p>Credentials are kept in the OS keyring and passed to rclone only through its process environment. Traffic to Google uses HTTPS. The code is open for inspection. Report vulnerabilities privately as described in the <a href="https://github.com/VictorBraz/mountly/blob/main/SECURITY.md">security policy</a>.</p>
+
+<h2>Children</h2>
+<p>Mountly is not directed at children under 13, and we do not knowingly collect information from anyone, since we collect none.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the updated version and a new effective date will be posted on this page. The history is public in the project repository.</p>
+</article>
+</main>
+<footer class="foot">
+  <nav aria-label="Footer"><a href="../privacy/">Privacy</a> <span aria-hidden="true">·</span> <a href="../terms/">Terms</a> <span aria-hidden="true">·</span> <a href="https://github.com/VictorBraz/mountly">GitHub</a></nav>
+  <p>Not affiliated with Google. Google Drive is a trademark of Google LLC.</p>
+</footer>
+</body>
+</html>

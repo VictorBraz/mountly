@@ -11,6 +11,12 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
 </p>
 
+<p align="center">
+  <a href="https://victorbraz.github.io/mountly/">Website</a> ·
+  <a href="https://victorbraz.github.io/mountly/privacy/">Privacy</a> ·
+  <a href="https://victorbraz.github.io/mountly/terms/">Terms</a>
+</p>
+
 ![Mountly dashboard](docs/screenshots/dashboard.png)
 
 Mountly is a streaming mount built on `rclone mount`, not a sync client: files are fetched when you open them and kept in a local cache. It is not a full POSIX filesystem, see [limitations](docs/LIMITATIONS.md).
