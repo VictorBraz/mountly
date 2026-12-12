@@ -15,7 +15,7 @@ from mountly.core.config import CHUNK_SIZES, Config, ConfigError, RcloneOptions 
 from mountly.core.oauth import OAuthCancelled  # noqa: E402
 from mountly.core.secret_store import ClientCredentials  # noqa: E402
 from mountly.gui.async_util import run_async  # noqa: E402
-from mountly.gui.controller import SaveResult, describe_error  # noqa: E402
+from mountly.gui.controller import AccountMismatch, SaveResult, describe_error  # noqa: E402
 
 # (field, title, subtitle) for the plain-text rclone options, grouped by section.
 CACHE_FIELDS = (
@@ -281,19 +281,45 @@ class SettingsPage(Adw.PreferencesPage):
         def open_browser(url: str) -> None:
             GLib.idle_add(lambda: self.host.open_uri(url) or GLib.SOURCE_REMOVE)
 
+        def failed(exc: Exception) -> None:  # main thread: run_async delivers through GLib.idle_add
+            dialog.force_close()  # close the progress dialog before any follow-up dialog
+            self._sign_in_failed(exc)
+
         def ok(email: str) -> None:
             dialog.force_close()
-            self.account_row.set_subtitle(email)
-            self._cfg = dataclasses.replace(self._cfg, account_email=email)
-            self._offer_restart(email)
-
-        def failed(exc: Exception) -> None:
-            dialog.force_close()
-            if not isinstance(exc, OAuthCancelled):
-                self.host.toast(describe_error(exc))
+            self._signed_in(email)
 
         dialog.present(self.host)
         run_async(lambda: self.controller.sign_in(open_browser, cancel), ok, failed)
+
+    def _signed_in(self, email: str) -> None:
+        self.account_row.set_subtitle(email)
+        self._cfg = dataclasses.replace(self._cfg, account_email=email)
+        self._offer_restart(email)
+
+    def _sign_in_failed(self, exc: Exception) -> None:
+        if isinstance(exc, AccountMismatch):
+            self._confirm_switch(exc)
+        elif not isinstance(exc, OAuthCancelled):
+            self.host.toast(describe_error(exc))
+
+    def _confirm_switch(self, exc: AccountMismatch) -> None:
+        dialog = Adw.AlertDialog.new(
+            f"Switch from {exc.current} to {exc.new}?",
+            "Mountly will use the new account from now on. Only continue if you meant to change accounts.",
+        )
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("switch", "Switch Account")
+        dialog.set_response_appearance("switch", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response("cancel")
+        dialog.set_close_response("cancel")
+
+        def on_response(_d, response: str) -> None:
+            if response == "switch":  # saves the sign-in already verified; no second browser round trip
+                run_async(self.controller.confirm_account_switch, self._signed_in, self._sign_in_failed)
+
+        dialog.connect("response", on_response)
+        dialog.present(self.host)
 
     def _offer_restart(self, email: str) -> None:
         def decide(active: bool) -> None:

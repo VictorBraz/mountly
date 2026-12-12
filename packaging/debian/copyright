@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: mountly
-Source: https://github.com/mountly/mountly
+Source: https://github.com/VictorBraz/mountly
 
 Files: *
 Copyright: 2026 Mountly contributors

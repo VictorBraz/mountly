@@ -18,7 +18,7 @@ from mountly.gui.async_util import run_async  # noqa: E402
 from mountly.gui.controller import describe_error  # noqa: E402
 
 CONSOLE = "https://console.cloud.google.com"
-OAUTH_DOC = "https://github.com/mountly/mountly/blob/main/docs/OAUTH.md#testing-mode-and-the-7-day-limit"
+OAUTH_DOC = "https://github.com/VictorBraz/mountly/blob/main/docs/OAUTH.md#testing-mode-and-the-7-day-limit"
 
 GUIDE_STEPS = (
     ("Create a Google Cloud project", "Any name works. Skip this if you already have a project.",

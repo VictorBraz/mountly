@@ -6,3 +6,6 @@ packaging/arch/*.tar.gz
 packaging/arch/*.pkg.tar.*
 packaging/arch/pkg
 packaging/arch/src
+
+# internal planning docs (kept local)
+aidlc-docs/

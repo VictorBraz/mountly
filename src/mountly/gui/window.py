@@ -20,7 +20,7 @@ from mountly.gui.deps_page import DependencyPage  # noqa: E402
 from mountly.gui.settings import SettingsPage  # noqa: E402
 from mountly.gui.setup import SetupWizard  # noqa: E402
 
-WEBSITE = "https://github.com/mountly/mountly"
+WEBSITE = "https://github.com/VictorBraz/mountly"
 
 
 class MainWindow(Adw.ApplicationWindow):

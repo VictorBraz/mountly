@@ -1,12 +1,40 @@
-# Mountly
+<p align="center">
+  <img src="data/icons/hicolor/128x128/apps/io.github.mountly.Mountly.png" alt="Mountly logo" width="96" height="96">
+</p>
 
-Mount Google Drive as a folder on Linux. Mountly is a streaming mount built on `rclone mount`, not a sync client: files are fetched when opened and kept in a local cache. It is not a full POSIX filesystem, see [limitations](docs/LIMITATIONS.md).
+<h1 align="center">Mountly</h1>
 
-Not affiliated with or endorsed by Google.
+<p align="center">Stream Google Drive as a normal folder on Linux, with a GTK4/Libadwaita setup guide and dashboard.</p>
+
+<p align="center">
+  <a href="https://github.com/VictorBraz/mountly/actions/workflows/ci.yml"><img src="https://github.com/VictorBraz/mountly/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+</p>
+
+![Mountly dashboard](docs/screenshots/dashboard.png)
+
+Mountly is a streaming mount built on `rclone mount`, not a sync client: files are fetched when you open them and kept in a local cache. It is not a full POSIX filesystem, see [limitations](docs/LIMITATIONS.md).
+
+## Features
+
+- Drive appears at `~/Cloud/GoogleDrive` and as a "Google Drive" bookmark in the Files sidebar.
+- Guided setup: create your own Google OAuth client, then sign in through your browser.
+- Dashboard and settings for the mount and its rclone cache options.
+- Optional mount at login.
+- Desktop notifications from a status monitor.
+- Deletes go to the Drive trash.
+- Credentials are kept in the login keyring, never in config files.
+
+## How it works
+
+- `mountly.service` is a systemd **user** unit that runs `mountly-mount`. It restarts with backoff if the mount fails.
+- `mountly-mount` reads your secrets from the keyring (libsecret) and replaces itself with `rclone mount` using a full VFS cache. Secrets reach rclone only through its environment, never the command line, config files or logs.
+- `mountly-monitor.service` watches the mount and sends notifications.
+- The GUI (`mountly`) runs as your user. No root; only the setuid `fusermount3` is used.
 
 ## Supported distributions
 
-Current releases only. Older releases are not supported: Ubuntu 22.04, Debian 12 and openSUSE Leap 15 ship libadwaita older than 1.5 and Python older than 3.12.
+Current releases only. Ubuntu 22.04, Debian 12 and openSUSE Leap 15 ship libadwaita older than 1.5 and Python older than 3.12, so they are not supported.
 
 | Distribution | Supported versions | Package |
 |---|---|---|
@@ -16,45 +44,54 @@ Current releases only. Older releases are not supported: Ubuntu 22.04, Debian 12
 | openSUSE | Tumbleweed | `.rpm` |
 | Arch, Manjaro, EndeavourOS | current | `PKGBUILD` |
 
-All need rclone 1.66 or newer. Ubuntu and Debian ship an older rclone, see [docs/INSTALL.md](docs/INSTALL.md).
+All need rclone 1.66 or newer. Ubuntu and Debian ship an older rclone, so install it separately.
 
-## Quick start
+## Install
 
-1. Install ([docs/INSTALL.md](docs/INSTALL.md)).
-2. Open Mountly from the application menu.
-3. Follow the setup guide to create your Google OAuth client ([docs/OAUTH.md](docs/OAUTH.md)).
-4. Click Connect. Drive appears in the Files sidebar and at `~/Cloud/GoogleDrive`.
+Packages are built from a checkout of this repository. Full steps, the rclone upgrade and uninstall are in [docs/INSTALL.md](docs/INSTALL.md).
 
-## Architecture
+```bash
+git clone https://github.com/VictorBraz/mountly.git
+cd mountly
 
-- GUI (`mountly`): setup guide, sign-in, settings, dashboard.
-- Mount runner (`mountly-mount`): validates config, reads secrets from the keyring, then replaces itself with `rclone mount`.
-- `mountly.service`: user unit that runs the mount, with restart backoff.
-- `mountly-monitor.service`: user unit that sends desktop notifications.
-- Core library (`mountly.core`): shared by all of the above.
+# Ubuntu, Mint, Pop!_OS, Debian (after installing the build tools listed in INSTALL.md)
+make deb && sudo apt install ./build/deb/mountly_*.deb
 
-Secret flow:
+# Fedora, openSUSE Tumbleweed (needs rpm-build)
+make rpm
 
-```text
-user -> GUI -> Google (browser, loopback redirect) -> tokens
-GUI -> login keyring (libsecret)
-mountly-mount -> keyring -> RCLONE_CONFIG_MOUNTLY_* environment -> rclone
+# Arch, Manjaro, EndeavourOS
+make arch && sudo pacman -U packaging/arch/mountly-*.pkg.tar.zst
 ```
 
-## Security model
+Then open Mountly from the application menu.
 
-- Secrets live in the login keyring. They are passed to rclone only through its environment, never the command line, config files, or logs.
-- Runs as your user. No root; only the setuid `fusermount3` is used.
-- Deletes go to the Drive trash.
-- Settings in `config.json` and state files hold no secrets.
+## Google OAuth setup
+
+Mountly needs your own Google OAuth client (type **Desktop app**) from your own Google Cloud project, so API quota is yours alone. The in-app guide walks through it; [docs/OAUTH.md](docs/OAUTH.md) has the details.
+
+New projects start in **Testing** mode, where Google expires refresh tokens after 7 days for the `drive` scope, and you must sign in again. Publishing the project as **In production** avoids this; Google then shows an "unverified app" warning, which is fine for personal use.
 
 ## Limitations
 
-Locks are local only, concurrent edits from other devices are last-writer-wins, permissions are synthetic, and offline use is limited to cached files. Details: [docs/LIMITATIONS.md](docs/LIMITATIONS.md). Problems: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+Locks are local only, concurrent edits from other devices are last-writer-wins, permissions are synthetic, and offline use is limited to cached files. Details: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
-## Development
+## Troubleshooting
 
-```bash
-make test
-make run
-```
+See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md). Logs: `journalctl --user -u mountly`.
+
+## Contributing
+
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Security
+
+Report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE).
+
+## Disclaimer
+
+Mountly is not affiliated with or endorsed by Google. Google Drive is a trademark of Google LLC.

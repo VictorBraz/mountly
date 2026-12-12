@@ -4,7 +4,7 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc='Stream your Google Drive as a folder (rclone mount, GNOME)'
 arch=(any)
-url='https://github.com/mountly/mountly'
+url='https://github.com/VictorBraz/mountly'
 license=(MIT)
 depends=(python python-gobject gtk4 libadwaita libsecret 'rclone>=1.66' fuse3)
 optdepends=('gnome-keyring: Secret Service provider')

@@ -3,7 +3,7 @@ Version:        0.1.0
 Release:        1%{?dist}
 Summary:        Stream your Google Drive as a folder (rclone mount, GNOME)
 License:        MIT
-URL:            https://github.com/mountly/mountly
+URL:            https://github.com/VictorBraz/mountly
 Source0:        %{name}-%{version}.tar.gz
 BuildArch:      noarch
 
@@ -102,5 +102,5 @@ PYTHONPATH=src %{__python3} -m unittest discover -s tests -t .
 %{_userunitdir}/mountly-monitor.service
 
 %changelog
-* Sat Dec 12 2026 Mountly contributors <mountly@users.noreply.github.com> - 0.1.0-1
+* Sat Dec 12 2026 VictorBraz <12659786+VictorBraz@users.noreply.github.com> - 0.1.0-1
 - Initial package

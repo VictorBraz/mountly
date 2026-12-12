@@ -109,6 +109,7 @@ class DashboardPage(Adw.PreferencesPage):
         self._acting = False
         self._source = 0
         self._quota_at = float("-inf")
+        self._quota_failures = 0
         self._files_at = 0.0
         self._file_rows: list[Gtk.Widget] = []
         self._monitor = Gio.NetworkMonitor.get_default()
@@ -123,6 +124,9 @@ class DashboardPage(Adw.PreferencesPage):
                                     hexpand=True, vexpand=True)
         self.badge = Gtk.Box(valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
         self.badge.set_size_request(40, 40)
+        # Stop the icon's expand flags from propagating: the badge must stay a 40px circle.
+        self.badge.set_hexpand(False)
+        self.badge.set_vexpand(False)
         self.badge.add_css_class("status-badge")
         self.badge.append(self.badge_icon)
         self.status.add_prefix(self.badge)
@@ -216,7 +220,7 @@ class DashboardPage(Adw.PreferencesPage):
             self.uploads_row.set_value(text + (" · Disk full" if vfs.out_of_space else ""))
 
         now = time.monotonic()
-        if status not in (ConnectionStatus.NOT_CONFIGURED, ConnectionStatus.AUTH_ERROR) and now - self._quota_at > QUOTA_SECONDS:
+        if status != ConnectionStatus.NOT_CONFIGURED and now - self._quota_at > QUOTA_SECONDS:
             self._quota_at = now
             run_async(self.controller.quota, lambda about: self._quota_done(about), lambda _exc: self._quota_retry())
         if self.files_expander.get_expanded() and now - self._files_at > FILES_SECONDS:
@@ -227,10 +231,14 @@ class DashboardPage(Adw.PreferencesPage):
         if about is None:
             self._quota_retry()
         elif self._snapshot is not None:
+            self._quota_failures = 0
             self.quota_row.set_value(format_quota(about.quota_usage, about.quota_limit))
 
     def _quota_retry(self) -> None:
-        self._quota_at = time.monotonic() - QUOTA_SECONDS + QUOTA_RETRY_SECONDS
+        # Exponential backoff (60s, 120s, ... capped at QUOTA_SECONDS): a persistent AUTH_ERROR must not hammer Google.
+        delay = min(QUOTA_RETRY_SECONDS * 2**self._quota_failures, QUOTA_SECONDS)
+        self._quota_failures = min(self._quota_failures + 1, 10)
+        self._quota_at = time.monotonic() - QUOTA_SECONDS + delay
 
     # ---- cached files ------------------------------------------------------------------------
 

@@ -11,6 +11,10 @@ requires-python = ">=3.12"
 classifiers = ["License :: OSI Approved :: MIT License"]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/VictorBraz/mountly"
+Issues = "https://github.com/VictorBraz/mountly/issues"
+
 [project.scripts]
 mountly = "mountly.gui.app:main"
 mountly-mount = "mountly.core.runner:main"

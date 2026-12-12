@@ -71,10 +71,11 @@ from mountly.core.secret_store import (
     save_client,
     save_token,
 )
-from mountly.core.state import load_state, update_state
+from mountly.core.state import clear_auth_error_if_not_after, load_state, update_state
 from mountly.core.status import STATUS_LABELS, ConnectionStatus, compute_status
 from mountly.core.systemctl import Systemctl, SystemctlError, UnitState
 
+PENDING_SIGNIN_TTL = 300.0  # how long a verified sign-in waits for the user to confirm an account switch
 QUOTA_TTL = 600.0
 CACHE_USAGE_TTL = 30.0
 OWNER_FILE = "owner.json"  # in the cache dir, outside vfs/ and vfsMeta/ (so Clear Cache keeps it)
@@ -83,6 +84,15 @@ ACTIVE_STATES = ("active", "activating", "reloading", "deactivating")
 
 class ConnectError(Exception):
     """Connect/automount cannot proceed; str() is user-facing."""
+
+
+class AccountMismatch(Exception):
+    """The browser sign-in returned a different account than the saved one; needs explicit confirmation."""
+
+    def __init__(self, current: str, new: str):
+        super().__init__(f"Switch from {current} to {new}?")
+        self.current = current
+        self.new = new
 
 
 class UnknownCacheOwner(DirtyCache):
@@ -160,6 +170,7 @@ class AppController:
         self._lock = threading.Lock()
         self._about = _Cached()
         self._cache_usage = _Cached()
+        self._pending_signin: tuple[object, About, float] | None = None  # memory only, never logged or written
         self._configured: bool | None = None  # set by explicit actions; snapshot never re-reads the keyring
 
     def migrate_legacy(self) -> MigrationResult:
@@ -217,15 +228,27 @@ class AppController:
             raise OAuthError("Enter your Google credentials first.")
         tok = run_loopback_flow(client, open_browser, transport=self.s.transport, cancel=cancel)
         about = fetch_about(tok.access_token, self.s.transport)
+        with self._lock:
+            self._pending_signin = None
         cfg = self._config_strict()
-        owner = self._cache_owner(cfg)
-        if owner != about.email:
-            # Pending uploads belong to the account that wrote them; never let another account adopt them.
-            pending = dirty_files(cfg.cache_dir)
-            if pending and owner is None:
-                raise UnknownCacheOwner(len(pending), os.path.join(cfg.cache_dir, "vfsMeta"))
-            if pending:
-                raise DirtyCache(len(pending))
+        self._check_pending_uploads(cfg.cache_dir, self._cache_owner(cfg), about.email)
+        if cfg.account_email and cfg.account_email != about.email:
+            with self._lock:
+                self._pending_signin = (tok, about, self.s.now())
+            raise AccountMismatch(cfg.account_email, about.email)
+        return self._commit_sign_in(tok, about)
+
+    def confirm_account_switch(self) -> str:
+        """Save the sign-in that raised AccountMismatch. The cache checks run again, so no path skips them."""
+        with self._lock:
+            pending, self._pending_signin = self._pending_signin, None
+        if pending is None or self.s.now() - pending[2] > PENDING_SIGNIN_TTL:
+            raise OAuthError("The sign-in expired. Sign in again.")
+        return self._commit_sign_in(pending[0], pending[1])  # type: ignore[arg-type]
+
+    def _commit_sign_in(self, tok, about: About) -> str:
+        cfg = self._config_strict()
+        self._check_pending_uploads(cfg.cache_dir, self._cache_owner(cfg), about.email)
         self._write_cache_owner(cfg.cache_dir, about.email)
         save_token(self.s.store, token_to_rclone_json(tok))
         save_config(self.s.paths, dataclasses.replace(cfg, account_email=about.email))
@@ -289,13 +312,15 @@ class AppController:
     def save_settings(self, new: Config) -> SaveResult:
         old = self._config_strict()
         validate_config(new, self.s.paths)
+        account = old.account_email
         if new.cache_dir != old.cache_dir:
             pending = dirty_files(old.cache_dir)
             if pending:
                 raise DirtyCache(len(pending))
+            self._check_cache_adoptable(new.cache_dir, account)
         save_config(self.s.paths, new)
-        if new.cache_dir != old.cache_dir and new.account_email:
-            self._write_cache_owner(new.cache_dir, new.account_email)
+        if new.cache_dir != old.cache_dir and account:  # no saved account: sign-in stamps the owner later
+            self._write_cache_owner(new.cache_dir, account)
         if new.mount_dir != old.mount_dir:
             remove_bookmark(self.s.paths.gtk_bookmarks, old.mount_dir)
             add_bookmark(self.s.paths.gtk_bookmarks, new.mount_dir)
@@ -303,10 +328,13 @@ class AppController:
         return SaveResult(needs_restart=new != old and unit is not None and unit.active_state in ACTIVE_STATES)
 
     def clear_cache(self) -> None:
-        cache_dir = self._config_strict().cache_dir
+        cfg = self._config_strict()
+        cache_dir = cfg.cache_dir
         unit = self._unit_state()
         if unit is None:
             raise CacheBusy("Cannot tell whether Google Drive is connected, so the cache was not cleared.")
+        if is_mounted(cfg.mount_dir, self.s.read_mounts()):
+            raise CacheBusy("Google Drive is still mounted, so the cache was not cleared.")
         clear_cache(cache_dir, unit_active=unit.active_state in ACTIVE_STATES)
 
     def remove_account(self) -> None:
@@ -318,6 +346,8 @@ class AppController:
             self.s.systemctl.stop()
             self.s.systemctl.disable(MOUNT_UNIT, MONITOR_UNIT)
         clear_all(self.s.store)
+        with self._lock:
+            self._pending_signin = None
         if cfg is not None:
             if os.path.exists(self.s.paths.config_file):
                 save_config(self.s.paths, dataclasses.replace(cfg, account_email=None))
@@ -357,7 +387,7 @@ class AppController:
         )
 
     def quota(self) -> About | None:
-        now = self.s.now()
+        now = self.s.now()  # also marks the start of this check, for clearing auth_error_at
         with self._lock:
             if self._about.value is not None and now - self._about.at < QUOTA_TTL:
                 return self._about.value  # type: ignore[return-value]
@@ -372,6 +402,7 @@ class AppController:
         except AuthExpired:
             update_state(self.s.paths, auth_error_at=now)
             return None
+        clear_auth_error_if_not_after(self.s.paths, now)  # a working refresh proves the sign-in; keep a fresher flag
         with self._lock:
             self._about = _Cached(about, now)
         return about
@@ -381,16 +412,41 @@ class AppController:
 
     # ---- helpers -----------------------------------------------------------------------------
 
-    def _cache_owner(self, cfg: Config) -> str | None:
-        """Account that last signed in with this cache: owner file, else the saved account (older caches)."""
+    @staticmethod
+    def _owner_file(cache_dir: str) -> str | None:
         try:
-            with open(os.path.join(cfg.cache_dir, OWNER_FILE), encoding="utf-8") as fh:
+            with open(os.path.join(cache_dir, OWNER_FILE), encoding="utf-8") as fh:
                 email = json.load(fh).get("account_email")
             if isinstance(email, str) and email:
                 return email
         except (OSError, ValueError, AttributeError):
             pass
-        return cfg.account_email
+        return None
+
+    def _cache_owner(self, cfg: Config) -> str | None:
+        """Account that last signed in with this cache: owner file, else the saved account (older caches)."""
+        return self._owner_file(cfg.cache_dir) or cfg.account_email
+
+    @staticmethod
+    def _check_pending_uploads(cache_dir: str, owner: str | None, account: str | None) -> None:
+        """Pending uploads belong to the account that wrote them; never let another account adopt them."""
+        if owner is not None and owner == account:
+            return
+        pending = dirty_files(cache_dir)
+        if pending and owner is None:
+            raise UnknownCacheOwner(len(pending), os.path.join(cache_dir, "vfsMeta"))
+        if pending:
+            raise DirtyCache(len(pending))
+
+    def _check_cache_adoptable(self, cache_dir: str, account: str | None) -> None:
+        """A cache dir switched to must not hand another account's pending uploads or ownership to `account`."""
+        owner = self._owner_file(cache_dir)
+        self._check_pending_uploads(cache_dir, owner, account)
+        if account and owner is not None and owner != account:
+            raise ConfigError(
+                f"That cache folder belongs to {owner}. Choose another folder or sign in as that account first.",
+                "cache_dir",
+            )
 
     @staticmethod
     def _write_cache_owner(cache_dir: str, email: str) -> None:
@@ -520,6 +576,8 @@ def describe_error(exc: BaseException) -> str:
     """User-facing text for any controller failure. Never includes secrets."""
     if isinstance(exc, OAuthCancelled):
         return "Sign-in cancelled."
+    if isinstance(exc, AccountMismatch):
+        return f"Signed in as {exc.new}, but this app was set up with {exc.current}."
     if isinstance(exc, UnknownCacheOwner):
         return (
             f"{exc.count} file(s) in the cache are waiting to upload, but Mountly cannot tell which Google account "

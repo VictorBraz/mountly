@@ -12,7 +12,7 @@ from mountly.core.deps import DependencyReport
 from mountly.core.config import ConfigError, default_config, load_config, save_config
 from mountly.core.constants import EXIT_MESSAGES, MONITOR_UNIT, MOUNT_UNIT, ExitCode
 from mountly.core.mountinfo import MountEntry
-from mountly.core.oauth import AuthExpired, CredentialsFormatError, TokenSet, token_to_rclone_json
+from mountly.core.oauth import AuthExpired, OAuthError, CredentialsFormatError, TokenSet, token_to_rclone_json
 from mountly.core.paths import default_paths
 from mountly.core.rc import VfsStats
 from mountly.core.secret_store import ClientCredentials, KeyringUnavailable, MemoryStore, SecretKind
@@ -20,6 +20,7 @@ from mountly.core.state import load_state, update_state
 from mountly.core.status import ConnectionStatus
 from mountly.core.systemctl import Systemctl
 from mountly.gui.controller import (
+    AccountMismatch,
     AppController,
     ConnectError,
     RCLONE_INSTALLER,
@@ -192,10 +193,39 @@ class SetupTest(Base):
         self.assertEqual(self.store.get(SecretKind.TOKEN), before)
         self.assertEqual(load_config(self.paths).account_email, "old@example.com")
 
-    def test_sign_in_other_account_clean_cache_ok(self):
+    def test_sign_in_other_account_clean_cache_needs_confirmation(self):
         self.configure(email="old@example.com")
+        before = self.store.get(SecretKind.TOKEN)
         with self._flow():
-            self.assertEqual(self.c.sign_in(lambda url: None, threading.Event()), "me@example.com")
+            with self.assertRaises(AccountMismatch) as cm:
+                self.c.sign_in(lambda url: None, threading.Event())
+            self.assertEqual((cm.exception.current, cm.exception.new), ("old@example.com", "me@example.com"))
+            self.assertEqual(self.store.get(SecretKind.TOKEN), before)
+            self.assertEqual(load_config(self.paths).account_email, "old@example.com")
+        self.assertEqual(self.c.confirm_account_switch(), "me@example.com")  # no second browser flow
+        self.assertEqual(load_config(self.paths).account_email, "me@example.com")
+        self.assertIn("r", self.store.get(SecretKind.TOKEN))
+        with self.assertRaises(OAuthError):  # the held sign-in is single use
+            self.c.confirm_account_switch()
+
+    def test_confirm_switch_rechecks_pending_uploads(self):
+        self.configure(email="old@example.com")
+        with self._flow(), self.assertRaises(AccountMismatch):
+            self.c.sign_in(lambda url: None, threading.Event())
+        self.make_dirty()  # uploads appear while the dialog is open
+        before = self.store.get(SecretKind.TOKEN)
+        with self.assertRaises(DirtyCache):
+            self.c.confirm_account_switch()
+        self.assertEqual(self.store.get(SecretKind.TOKEN), before)
+        self.assertEqual(load_config(self.paths).account_email, "old@example.com")
+
+    def test_confirm_switch_expires(self):
+        self.configure(email="old@example.com")
+        with self._flow(), self.assertRaises(AccountMismatch):
+            self.c.sign_in(lambda url: None, threading.Event())
+        self.now += 301
+        with self.assertRaises(OAuthError):
+            self.c.confirm_account_switch()
 
 
     def _about_email(self, email):
@@ -382,6 +412,42 @@ class SettingsTest(Base):
         with self.assertRaises(CacheBusy):
             self.c.clear_cache()
 
+    def test_clear_cache_busy_when_mounted_even_if_unit_inactive(self):
+        self.configure()
+        os.makedirs(os.path.join(self.c.config().cache_dir, "vfs"))
+        self.mounts = [MountEntry(self.c.config().mount_dir, "fuse.rclone", "mountly:")]
+        with self.assertRaises(CacheBusy):
+            self.c.clear_cache()
+        self.assertTrue(os.path.isdir(os.path.join(self.c.config().cache_dir, "vfs")))
+
+    def test_cache_dir_switch_refuses_foreign_pending_uploads(self):
+        self.configure()
+        new_cache = os.path.join(self.env["HOME"], "other-cache")
+        self.make_dirty(new_cache)
+        with self.assertRaises(UnknownCacheOwner):
+            self.c.save_settings(dataclasses.replace(self.c.config(), cache_dir=new_cache))
+        AppController._write_cache_owner(new_cache, "other@example.com")
+        with self.assertRaises(DirtyCache):
+            self.c.save_settings(dataclasses.replace(self.c.config(), cache_dir=new_cache))
+        self.assertNotEqual(self.c.config().cache_dir, new_cache)
+
+    def test_cache_dir_switch_never_overwrites_other_owner(self):
+        self.configure()
+        new_cache = os.path.join(self.env["HOME"], "other-cache")
+        AppController._write_cache_owner(new_cache, "other@example.com")
+        with self.assertRaises(ConfigError):
+            self.c.save_settings(dataclasses.replace(self.c.config(), cache_dir=new_cache))
+        self.assertEqual(self.c._owner_file(new_cache), "other@example.com")
+        self.assertNotEqual(self.c.config().cache_dir, new_cache)
+
+    def test_cache_dir_switch_same_owner_ok(self):
+        self.configure()
+        new_cache = os.path.join(self.env["HOME"], "other-cache")
+        AppController._write_cache_owner(new_cache, "me@example.com")
+        self.make_dirty(new_cache)
+        self.c.save_settings(dataclasses.replace(self.c.config(), cache_dir=new_cache))
+        self.assertEqual(self.c.config().cache_dir, new_cache)
+
     def test_unknown_unit_state_is_not_treated_as_inactive(self):
         self.configure()
         old = self.c.config()
@@ -545,6 +611,34 @@ class DashboardTest(Base):
         self.transport._handler = lambda k, u, p: (400, {"error": "invalid_grant"})
         self.assertIsNone(self.c.quota())
         self.assertEqual(load_state(self.paths).auth_error_at, self.now)
+
+    def test_successful_quota_clears_auth_error(self):
+        self.configure()
+        update_state(self.paths, auth_error_at=5.0)
+        self.transport._handler = lambda kind, url, payload: (
+            (200, {"access_token": "n", "expires_in": 3600, "token_type": "Bearer"}) if kind == "post" else (200, ABOUT))
+        self.assertIsNotNone(self.c.quota())
+        self.assertIsNone(load_state(self.paths).auth_error_at)
+
+    def test_quota_keeps_auth_error_flagged_after_it_started(self):
+        self.configure()
+        flag = self.now + 5
+
+        def handler(kind, url, payload):
+            update_state(self.paths, auth_error_at=flag)  # monitor flags during the refresh
+            return (200, {"access_token": "n", "expires_in": 3600, "token_type": "Bearer"}) if kind == "post" else (200, ABOUT)
+
+        self.transport._handler = handler
+        self.assertIsNotNone(self.c.quota())
+        self.assertEqual(load_state(self.paths).auth_error_at, flag)
+
+    def test_cache_dir_switch_without_saved_account_still_checks_pending(self):
+        self.configure(email=None)
+        new_cache = os.path.join(self.env["HOME"], "other-cache")
+        self.make_dirty(new_cache)
+        with self.assertRaises(DirtyCache):
+            self.c.save_settings(dataclasses.replace(self.c.config(), cache_dir=new_cache))
+        self.assertFalse(os.path.exists(os.path.join(new_cache, "owner.json")))
 
     def test_quota_without_credentials(self):
         self.assertIsNone(self.c.quota())

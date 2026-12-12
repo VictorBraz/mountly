@@ -1,7 +1,7 @@
 Source: mountly
 Section: utils
 Priority: optional
-Maintainer: Mountly contributors <mountly@users.noreply.github.com>
+Maintainer: VictorBraz <12659786+VictorBraz@users.noreply.github.com>
 Build-Depends:
  debhelper-compat (= 13),
  dh-python,
@@ -10,7 +10,7 @@ Build-Depends:
  python3-setuptools (>= 68),
  python3-wheel,
 Standards-Version: 4.7.0
-Homepage: https://github.com/mountly/mountly
+Homepage: https://github.com/VictorBraz/mountly
 Rules-Requires-Root: no
 
 Package: mountly
