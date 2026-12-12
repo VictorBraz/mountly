@@ -13,7 +13,7 @@ The packages below pull these in, except for the rclone version on Ubuntu and De
 
 ### rclone 1.66 or newer
 
-Fedora, openSUSE Tumbleweed and Arch package a new enough rclone. Ubuntu 24.04 and Debian 13 package an older one (about 1.60), and the `.deb` does not enforce a minimum, so apt installs it without complaint. Arch Drive then stops with exit code 82 (see [TROUBLESHOOTING.md](TROUBLESHOOTING.md)). On Ubuntu, Mint, Pop!_OS and Debian, install rclone with the official installer:
+Fedora, openSUSE Tumbleweed and Arch package a new enough rclone. Ubuntu 24.04 and Debian 13 package an older one (about 1.60), and the `.deb` does not enforce a minimum, so apt installs it without complaint. Mountly then stops with exit code 82 (see [TROUBLESHOOTING.md](TROUBLESHOOTING.md)). On Ubuntu, Mint, Pop!_OS and Debian, install rclone with the official installer:
 
 ```bash
 curl -O https://rclone.org/install.sh
@@ -33,7 +33,7 @@ Run these from a checkout of the repository. `NOCHECK=1` (for example `make deb 
 ```bash
 sudo apt install dpkg-dev debhelper dh-python pybuild-plugin-pyproject python3-all python3-setuptools python3-wheel
 make deb
-sudo apt install ./build/deb/arch-drive_*.deb
+sudo apt install ./build/deb/mountly_*.deb
 ```
 
 Install rclone 1.66 or newer as described above.
@@ -43,7 +43,7 @@ Install rclone 1.66 or newer as described above.
 ```bash
 sudo dnf install rpm-build
 make rpm
-sudo dnf install ./build/rpm/RPMS/noarch/arch-drive-*.rpm
+sudo dnf install ./build/rpm/RPMS/noarch/mountly-*.rpm
 ```
 
 ### openSUSE Tumbleweed
@@ -51,7 +51,7 @@ sudo dnf install ./build/rpm/RPMS/noarch/arch-drive-*.rpm
 ```bash
 sudo zypper install rpm-build
 make rpm
-sudo zypper install --allow-unsigned-rpm ./build/rpm/RPMS/noarch/arch-drive-*.rpm
+sudo zypper install --allow-unsigned-rpm ./build/rpm/RPMS/noarch/mountly-*.rpm
 ```
 
 The package is unsigned, so zypper needs `--allow-unsigned-rpm`.
@@ -60,7 +60,7 @@ The package is unsigned, so zypper needs `--allow-unsigned-rpm`.
 
 ```bash
 make arch
-sudo pacman -U packaging/arch/arch-drive-*.pkg.tar.zst
+sudo pacman -U packaging/arch/mountly-*.pkg.tar.zst
 ```
 
 `make arch` runs `makepkg --nodeps`, so install the build tools yourself first (`python-build python-installer python-setuptools python-wheel`).
@@ -92,7 +92,7 @@ Units go to `$XDG_DATA_HOME/systemd/user` (usually `~/.local/share/systemd/user`
 
 ## First run
 
-1. Open Arch Drive from the application menu.
+1. Open Mountly from the application menu.
 2. Follow the setup guide to create a Google OAuth client (details in [OAUTH.md](OAUTH.md)).
 3. Click Connect and approve access in your browser.
 4. Open your files folder. The mount is at `~/Cloud/GoogleDrive` by default, and a "Google Drive" bookmark is added to the Files sidebar.
@@ -102,7 +102,7 @@ Units go to `$XDG_DATA_HOME/systemd/user` (usually `~/.local/share/systemd/user`
 Turn on the automount option in the app, or run:
 
 ```bash
-systemctl --user enable --now arch-drive.service arch-drive-monitor.service
+systemctl --user enable --now mountly.service mountly-monitor.service
 ```
 
 ## Uninstall
@@ -113,16 +113,16 @@ Do these in order.
 2. Disable the services:
 
    ```bash
-   systemctl --user disable --now arch-drive.service arch-drive-monitor.service
+   systemctl --user disable --now mountly.service mountly-monitor.service
    ```
 
 3. Remove the program:
 
    ```bash
-   sudo apt remove arch-drive      # Ubuntu, Mint, Pop!_OS, Debian
-   sudo dnf remove arch-drive      # Fedora
-   sudo zypper remove arch-drive   # openSUSE
-   sudo pacman -Rns arch-drive     # Arch, Manjaro, EndeavourOS
+   sudo apt remove mountly      # Ubuntu, Mint, Pop!_OS, Debian
+   sudo dnf remove mountly      # Fedora
+   sudo zypper remove mountly   # openSUSE
+   sudo pacman -Rns mountly     # Arch, Manjaro, EndeavourOS
    ```
 
    If you installed rclone with the official installer, it is not managed by your package manager; leave it or remove it separately.
@@ -131,19 +131,19 @@ Do these in order.
 4. Remove stored secrets from the keyring:
 
    ```bash
-   secret-tool clear app arch-drive
+   secret-tool clear app mountly
    ```
 
 5. Remove settings and state:
 
    ```bash
-   rm -r ~/.config/arch-drive ~/.local/state/arch-drive
+   rm -r ~/.config/mountly ~/.local/state/mountly
    ```
 
 6. Remove the cache only after you confirmed there are no pending uploads. Files not yet uploaded live only in the cache, and deleting it loses them permanently.
 
    ```bash
-   rm -r ~/.cache/arch-drive
+   rm -r ~/.cache/mountly
    ```
 
 7. Remove the "Google Drive" line from `~/.config/gtk-3.0/bookmarks`.

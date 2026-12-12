@@ -1,10 +1,10 @@
 import unittest
 
-from arch_drive.core.constants import EXIT_MESSAGES
-from arch_drive.core.rc import VfsStats
-from arch_drive.core.systemctl import UnitState
-from arch_drive.monitor.events import LogEventKind
-from arch_drive.monitor.machine import MonitorState, NotificationKind as K
+from mountly.core.constants import EXIT_MESSAGES
+from mountly.core.rc import VfsStats
+from mountly.core.systemctl import UnitState
+from mountly.monitor.events import LogEventKind
+from mountly.monitor.machine import MonitorState, NotificationKind as K
 
 
 def U(active, sub="running", result="success", status=None):

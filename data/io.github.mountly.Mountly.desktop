@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Mountly
+Comment=Stream your Google Drive as a folder
+Exec=mountly
+Icon=io.github.mountly.Mountly
+Terminal=false
+Categories=GTK;GNOME;Network;FileTransfer;
+Keywords=Google;Drive;cloud;mount;rclone;
+StartupNotify=true
+SingleMainWindow=true

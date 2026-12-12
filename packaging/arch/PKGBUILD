@@ -1,13 +1,16 @@
 # Maintainer:
-pkgname=arch-drive
+pkgname=mountly
 pkgver=0.1.0
 pkgrel=1
 pkgdesc='Stream your Google Drive as a folder (rclone mount, GNOME)'
 arch=(any)
-url='https://github.com/archdrive/arch-drive'
+url='https://github.com/mountly/mountly'
 license=(MIT)
 depends=(python python-gobject gtk4 libadwaita libsecret 'rclone>=1.66' fuse3)
 optdepends=('gnome-keyring: Secret Service provider')
+conflicts=('arch-drive')
+replaces=('arch-drive')
+provides=('arch-drive')
 makedepends=(python-build python-installer 'python-setuptools>=68' python-wheel)
 source=("$pkgname-$pkgver.tar.gz")
 # Run updpkgsums once the release tarball exists (make dist builds a local one).
@@ -27,14 +30,17 @@ package() {
   cd "$pkgname-$pkgver"
   python -m installer --destdir="$pkgdir" dist/*.whl
 
-  local app_id=io.github.archdrive.ArchDrive
+  local app_id=io.github.mountly.Mountly
   install -Dm644 "data/$app_id.desktop" "$pkgdir/usr/share/applications/$app_id.desktop"
   install -Dm644 "data/$app_id.metainfo.xml" "$pkgdir/usr/share/metainfo/$app_id.metainfo.xml"
-  install -Dm644 "data/icons/hicolor/scalable/apps/$app_id.svg" \
-    "$pkgdir/usr/share/icons/hicolor/scalable/apps/$app_id.svg"
-  install -Dm644 data/systemd/arch-drive.service "$pkgdir/usr/lib/systemd/user/arch-drive.service"
-  install -Dm644 data/systemd/arch-drive-monitor.service \
-    "$pkgdir/usr/lib/systemd/user/arch-drive-monitor.service"
+  local n
+  for n in 16 24 32 48 64 128 256 512; do
+    install -Dm644 "data/icons/hicolor/${n}x${n}/apps/$app_id.png" \
+      "$pkgdir/usr/share/icons/hicolor/${n}x${n}/apps/$app_id.png"
+  done
+  install -Dm644 data/systemd/mountly.service "$pkgdir/usr/lib/systemd/user/mountly.service"
+  install -Dm644 data/systemd/mountly-monitor.service \
+    "$pkgdir/usr/lib/systemd/user/mountly-monitor.service"
 
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
   local f

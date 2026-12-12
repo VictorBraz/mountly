@@ -5,8 +5,8 @@ import tempfile
 import threading
 import unittest
 
-from arch_drive.core.paths import default_paths
-from arch_drive.core.state import RuntimeState, load_state, update_state
+from mountly.core.paths import default_paths
+from mountly.core.state import RuntimeState, load_state, update_state
 from tests import fakes
 
 

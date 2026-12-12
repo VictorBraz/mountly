@@ -10,13 +10,13 @@ import time
 import unittest
 import warnings
 
-from arch_drive.core.cache import DirtyCache
-from arch_drive.core.deps import DependencyReport
-from arch_drive.core.config import default_config, save_config
-from arch_drive.core.constants import ExitCode
-from arch_drive.core.paths import default_paths
-from arch_drive.core.secret_store import MemoryStore, SecretKind
-from arch_drive.core.systemctl import Systemctl
+from mountly.core.cache import DirtyCache
+from mountly.core.deps import DependencyReport
+from mountly.core.config import default_config, save_config
+from mountly.core.constants import ExitCode
+from mountly.core.paths import default_paths
+from mountly.core.secret_store import MemoryStore, SecretKind
+from mountly.core.systemctl import Systemctl
 from tests.fakes import FakeTransport, make_env
 from tests.gui.test_controller import UnitRun, show, token_json
 
@@ -60,7 +60,7 @@ def walk(widget):
 @unittest.skipUnless(HAVE_DISPLAY, "gi or a display is not available")
 class SmokeTest(unittest.TestCase):
     def setUp(self):
-        from arch_drive.gui.controller import AppController, Services
+        from mountly.gui.controller import AppController, Services
 
         self.enterContext(warnings.catch_warnings())
         warnings.filterwarnings("ignore", category=DeprecationWarning, module=r"gi\.events")
@@ -81,7 +81,7 @@ class SmokeTest(unittest.TestCase):
         self.addCleanup(lambda: [w.destroy() for w in self.windows])
 
     def window(self):
-        from arch_drive.gui.window import MainWindow
+        from mountly.gui.window import MainWindow
 
         win = MainWindow(None, self.controller)
         self.windows.append(win)
@@ -94,13 +94,13 @@ class SmokeTest(unittest.TestCase):
         save_config(self.paths, dataclasses.replace(default_config(self.paths), account_email="me@example.com"))
 
     def test_imports(self):
-        import arch_drive.gui.app  # noqa: F401
-        import arch_drive.gui.dashboard  # noqa: F401
-        import arch_drive.gui.settings  # noqa: F401
-        import arch_drive.gui.setup  # noqa: F401
+        import mountly.gui.app  # noqa: F401
+        import mountly.gui.dashboard  # noqa: F401
+        import mountly.gui.settings  # noqa: F401
+        import mountly.gui.setup  # noqa: F401
 
     def test_unconfigured_shows_wizard(self):
-        from arch_drive.gui.setup import SetupWizard
+        from mountly.gui.setup import SetupWizard
 
         win = self.window()
         self.assertTrue(pump(lambda: isinstance(win.toasts.get_child(), SetupWizard)))
@@ -115,7 +115,7 @@ class SmokeTest(unittest.TestCase):
         self.assertTrue(wizard._cred_next.get_sensitive())
 
     def test_wizard_location_error_is_inline(self):
-        from arch_drive.gui.setup import SetupWizard
+        from mountly.gui.setup import SetupWizard
 
         win = self.window()
         pump(lambda: isinstance(win.toasts.get_child(), SetupWizard))
@@ -128,8 +128,8 @@ class SmokeTest(unittest.TestCase):
         self.assertIn("home", wizard._loc_error.get_label().lower())
 
     def test_configured_shows_dashboard_and_settings(self):
-        from arch_drive.gui.dashboard import DashboardPage
-        from arch_drive.gui.settings import SettingsPage
+        from mountly.gui.dashboard import DashboardPage
+        from mountly.gui.settings import SettingsPage
 
         self.configure()
         win = self.window()
@@ -171,8 +171,8 @@ class SmokeTest(unittest.TestCase):
         self.assertNotIn("start", self.run.verbs())
 
     def test_old_rclone_shows_dependency_page_then_check_again_continues(self):
-        from arch_drive.gui.deps_page import DependencyPage
-        from arch_drive.gui.setup import SetupWizard
+        from mountly.gui.deps_page import DependencyPage
+        from mountly.gui.setup import SetupWizard
 
         deps = [OLD_DEPS]
         self.services.check_dependencies = lambda: deps[0]
@@ -208,8 +208,8 @@ class SmokeTest(unittest.TestCase):
         self.assertIn("a&b@example.com", shown)
 
     def test_dependency_page_can_be_dismissed(self):
-        from arch_drive.gui.deps_page import DependencyPage
-        from arch_drive.gui.setup import SetupWizard
+        from mountly.gui.deps_page import DependencyPage
+        from mountly.gui.setup import SetupWizard
 
         self.services.check_dependencies = lambda: OLD_DEPS
         win = self.window()
@@ -222,7 +222,7 @@ class SmokeTest(unittest.TestCase):
         self.assertTrue(pump(lambda: isinstance(win.toasts.get_child(), SetupWizard)))
 
     def test_probe_failure_does_not_block_startup(self):
-        from arch_drive.gui.setup import SetupWizard
+        from mountly.gui.setup import SetupWizard
 
         def boom():
             raise RuntimeError("probe broke")
@@ -232,7 +232,7 @@ class SmokeTest(unittest.TestCase):
         self.assertTrue(pump(lambda: isinstance(win.toasts.get_child(), SetupWizard)))
 
     def test_back_is_blocked_while_signing_in(self):
-        from arch_drive.gui.setup import SetupWizard
+        from mountly.gui.setup import SetupWizard
 
         win = self.window()
         pump(lambda: isinstance(win.toasts.get_child(), SetupWizard))
@@ -256,11 +256,11 @@ class SmokeTest(unittest.TestCase):
 
         from gi.repository import Gdk
 
-        from arch_drive.gui.dashboard import STATUS_ICONS
+        from mountly.gui.dashboard import STATUS_ICONS
 
         theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
         names = set(STATUS_ICONS.values())
-        for path in pathlib.Path(__file__).resolve().parents[2].joinpath("src/arch_drive/gui").glob("*.py"):
+        for path in pathlib.Path(__file__).resolve().parents[2].joinpath("src/mountly/gui").glob("*.py"):
             for node in ast.walk(ast.parse(path.read_text())):
                 if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.endswith("-symbolic"):
                     names.add(node.value)
@@ -306,13 +306,13 @@ class SmokeTest(unittest.TestCase):
         self.assertNotIn("stop", self.run.verbs())
 
     def make_dirty(self):
-        meta = os.path.join(self.controller.config().cache_dir, "vfsMeta", "archdrive")
+        meta = os.path.join(self.controller.config().cache_dir, "vfsMeta", "mountly")
         os.makedirs(meta)
         with open(os.path.join(meta, "a.txt"), "w") as fh:
             fh.write('{"Dirty": true, "Size": 1}')
 
     def test_dirty_cache_error_text(self):
-        from arch_drive.gui.controller import describe_error
+        from mountly.gui.controller import describe_error
 
         self.assertIn("2 file", describe_error(DirtyCache(2)))
 

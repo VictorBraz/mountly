@@ -3,10 +3,10 @@ import tempfile
 import unittest
 from dataclasses import replace
 
-from arch_drive.core.config import default_config
-from arch_drive.core.paths import default_paths
-from arch_drive.core.rclone import SECRET_ENV_KEYS, build_env, build_mount_argv, find_rclone, redact_env
-from arch_drive.core.secret_store import ClientCredentials, StoredCredentials
+from mountly.core.config import default_config
+from mountly.core.paths import default_paths
+from mountly.core.rclone import SECRET_ENV_KEYS, build_env, build_mount_argv, find_rclone, redact_env
+from mountly.core.secret_store import ClientCredentials, StoredCredentials
 from tests import fakes
 
 CREDS = StoredCredentials(ClientCredentials("cid.apps.googleusercontent.com", "CLIENTSECRET-9"), '{"access_token":"ACC-1"}')
@@ -24,7 +24,7 @@ class RcloneTest(unittest.TestCase):
         self.assertEqual(
             argv,
             [
-                "/usr/bin/rclone", "mount", "archdrive:", self.cfg.mount_dir,
+                "/usr/bin/rclone", "mount", "mountly:", self.cfg.mount_dir,
                 "--config", "",
                 "--cache-dir=" + self.cfg.cache_dir,
                 "--vfs-cache-mode=full",
@@ -72,7 +72,7 @@ class RcloneTest(unittest.TestCase):
             "HOME": "/h",
             "RCLONE_DRIVE_USE_TRASH": "false",
             "RCLONE_ALLOW_OTHER": "true",
-            "RCLONE_CONFIG_ARCHDRIVE_TYPE": "local",
+            "RCLONE_CONFIG_MOUNTLY_TYPE": "local",
             "RCLONE_CONFIG_PASS": "x",
         }
         env = build_env(base, CREDS)
@@ -80,27 +80,27 @@ class RcloneTest(unittest.TestCase):
         self.assertEqual(env["PATH"], "/usr/bin")
         self.assertEqual(env["HOME"], "/h")
         self.assertEqual(sorted(k for k in env if k.startswith("RCLONE_")), [
-            "RCLONE_CONFIG_ARCHDRIVE_CLIENT_ID",
-            "RCLONE_CONFIG_ARCHDRIVE_CLIENT_SECRET",
-            "RCLONE_CONFIG_ARCHDRIVE_SCOPE",
-            "RCLONE_CONFIG_ARCHDRIVE_TOKEN",
-            "RCLONE_CONFIG_ARCHDRIVE_TYPE",
+            "RCLONE_CONFIG_MOUNTLY_CLIENT_ID",
+            "RCLONE_CONFIG_MOUNTLY_CLIENT_SECRET",
+            "RCLONE_CONFIG_MOUNTLY_SCOPE",
+            "RCLONE_CONFIG_MOUNTLY_TOKEN",
+            "RCLONE_CONFIG_MOUNTLY_TYPE",
         ])
-        self.assertEqual(env["RCLONE_CONFIG_ARCHDRIVE_TYPE"], "drive")
-        self.assertEqual(env["RCLONE_CONFIG_ARCHDRIVE_SCOPE"], "drive")
-        self.assertEqual(env["RCLONE_CONFIG_ARCHDRIVE_CLIENT_ID"], CREDS.client.client_id)
-        self.assertEqual(env["RCLONE_CONFIG_ARCHDRIVE_CLIENT_SECRET"], "CLIENTSECRET-9")
-        self.assertEqual(env["RCLONE_CONFIG_ARCHDRIVE_TOKEN"], CREDS.token_json)
+        self.assertEqual(env["RCLONE_CONFIG_MOUNTLY_TYPE"], "drive")
+        self.assertEqual(env["RCLONE_CONFIG_MOUNTLY_SCOPE"], "drive")
+        self.assertEqual(env["RCLONE_CONFIG_MOUNTLY_CLIENT_ID"], CREDS.client.client_id)
+        self.assertEqual(env["RCLONE_CONFIG_MOUNTLY_CLIENT_SECRET"], "CLIENTSECRET-9")
+        self.assertEqual(env["RCLONE_CONFIG_MOUNTLY_TOKEN"], CREDS.token_json)
 
     def test_redact_env(self):
         env = build_env({}, CREDS)
         red = redact_env(env)
         for key in SECRET_ENV_KEYS:
             self.assertEqual(red[key], "<redacted>")
-        self.assertEqual(red["RCLONE_CONFIG_ARCHDRIVE_TYPE"], "drive")
+        self.assertEqual(red["RCLONE_CONFIG_MOUNTLY_TYPE"], "drive")
         self.assertNotIn("CLIENTSECRET-9", str(red))
         self.assertNotIn("ACC-1", str(red))
-        self.assertEqual(env["RCLONE_CONFIG_ARCHDRIVE_CLIENT_SECRET"], "CLIENTSECRET-9")  # input untouched
+        self.assertEqual(env["RCLONE_CONFIG_MOUNTLY_CLIENT_SECRET"], "CLIENTSECRET-9")  # input untouched
 
     def test_find_rclone(self):
         self.assertEqual(find_rclone(lambda n: "/x/" + n), "/x/rclone")

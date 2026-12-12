@@ -1,5 +1,5 @@
 #!/usr/bin/make -f
-export PYBUILD_NAME=arch-drive
+export PYBUILD_NAME=mountly
 export PYBUILD_SYSTEM=pyproject
 
 %:

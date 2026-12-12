@@ -8,8 +8,8 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from arch_drive.core import oauth
-from arch_drive.core.oauth import (
+from mountly.core import oauth
+from mountly.core.oauth import (
     AuthExpired,
     CredentialsFormatError,
     OAuthCancelled,
@@ -20,7 +20,7 @@ from arch_drive.core.oauth import (
     OAuthTimeout,
     TokenSet,
 )
-from arch_drive.core.secret_store import ClientCredentials
+from mountly.core.secret_store import ClientCredentials
 from tests.fakes import FakeTransport
 
 CLIENT = ClientCredentials("cid123.apps.googleusercontent.com", "CLIENT-SECRET-XYZ")

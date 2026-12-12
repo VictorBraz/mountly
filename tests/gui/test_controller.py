@@ -7,19 +7,19 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
-from arch_drive.core.cache import CacheBusy, DirtyCache
-from arch_drive.core.deps import DependencyReport
-from arch_drive.core.config import ConfigError, default_config, load_config, save_config
-from arch_drive.core.constants import EXIT_MESSAGES, MONITOR_UNIT, MOUNT_UNIT, ExitCode
-from arch_drive.core.mountinfo import MountEntry
-from arch_drive.core.oauth import AuthExpired, CredentialsFormatError, TokenSet, token_to_rclone_json
-from arch_drive.core.paths import default_paths
-from arch_drive.core.rc import VfsStats
-from arch_drive.core.secret_store import ClientCredentials, KeyringUnavailable, MemoryStore, SecretKind
-from arch_drive.core.state import load_state, update_state
-from arch_drive.core.status import ConnectionStatus
-from arch_drive.core.systemctl import Systemctl
-from arch_drive.gui.controller import (
+from mountly.core.cache import CacheBusy, DirtyCache
+from mountly.core.deps import DependencyReport
+from mountly.core.config import ConfigError, default_config, load_config, save_config
+from mountly.core.constants import EXIT_MESSAGES, MONITOR_UNIT, MOUNT_UNIT, ExitCode
+from mountly.core.mountinfo import MountEntry
+from mountly.core.oauth import AuthExpired, CredentialsFormatError, TokenSet, token_to_rclone_json
+from mountly.core.paths import default_paths
+from mountly.core.rc import VfsStats
+from mountly.core.secret_store import ClientCredentials, KeyringUnavailable, MemoryStore, SecretKind
+from mountly.core.state import load_state, update_state
+from mountly.core.status import ConnectionStatus
+from mountly.core.systemctl import Systemctl
+from mountly.gui.controller import (
     AppController,
     ConnectError,
     RCLONE_INSTALLER,
@@ -105,7 +105,7 @@ class Base(unittest.TestCase):
 
     def make_dirty(self, cache_dir=None):
         cache_dir = cache_dir or self.c.config().cache_dir
-        meta = os.path.join(cache_dir, "vfsMeta", "archdrive")
+        meta = os.path.join(cache_dir, "vfsMeta", "mountly")
         os.makedirs(meta)
         with open(os.path.join(meta, "a.txt"), "w") as fh:
             json.dump({"Dirty": True, "Size": 1}, fh)
@@ -114,6 +114,26 @@ class Base(unittest.TestCase):
 def token_json(refresh="r-token"):
     exp = datetime(2026, 12, 12, tzinfo=timezone.utc) + timedelta(hours=1)
     return token_to_rclone_json(TokenSet("a-token", refresh, "Bearer", exp))
+
+
+class MigrateLegacyTest(Base):
+    def test_runs_the_migration_with_service_fakes(self):
+        old_cfg = os.path.join(self.env["XDG_CONFIG_HOME"], "arch-drive")
+        os.makedirs(old_cfg)
+        with open(os.path.join(old_cfg, "config.json"), "w") as fh:
+            json.dump({"mount_dir": os.path.join(self.env["HOME"], "Cloud", "GoogleDrive"),
+                       "cache_dir": os.path.join(self.env["HOME"], ".cache", "arch-drive")}, fh)
+        legacy = MemoryStore({SecretKind.TOKEN: "old-token"})
+        self.svc.legacy_store = legacy
+        result = self.c.migrate_legacy()
+        self.assertTrue(os.path.exists(self.paths.config_file))
+        self.assertEqual(self.store.get(SecretKind.TOKEN), "old-token")
+        self.assertIsNone(legacy.get(SecretKind.TOKEN))
+        self.assertEqual(result.notices, [])
+
+    def test_nothing_to_do_on_fresh_install(self):
+        self.assertEqual(self.c.migrate_legacy().done, [])
+        self.assertEqual(self.run.calls, [])
 
 
 class SetupTest(Base):
@@ -148,7 +168,7 @@ class SetupTest(Base):
 
     def _flow(self):
         exp = datetime(2026, 12, 12, tzinfo=timezone.utc)
-        return mock.patch("arch_drive.gui.controller.run_loopback_flow",
+        return mock.patch("mountly.gui.controller.run_loopback_flow",
                           return_value=TokenSet("a", "r", "Bearer", exp))
 
     def test_sign_in_stores_token_email_and_clears_auth_error(self):
@@ -401,7 +421,7 @@ class SettingsTest(Base):
 
     def test_clear_cache_removes_vfs(self):
         self.configure()
-        d = os.path.join(self.c.config().cache_dir, "vfs", "archdrive")
+        d = os.path.join(self.c.config().cache_dir, "vfs", "mountly")
         os.makedirs(d)
         with open(os.path.join(d, "f"), "w"):
             pass
@@ -450,7 +470,7 @@ class DashboardTest(Base):
         self.configure()
         self.run.shows = [show(active="active", sub="running")]
         mount = self.c.config().mount_dir
-        self.mounts = [MountEntry(mount, "fuse.rclone", "archdrive:")]
+        self.mounts = [MountEntry(mount, "fuse.rclone", "mountly:")]
         self.rc_stats = VfsStats(4096, 3, 1, 0, 0, False)
         snap = self.c.snapshot(True)
         self.assertEqual((snap.status, snap.mounted, snap.cache.files), (ConnectionStatus.CONNECTED, True, 3))
@@ -500,7 +520,7 @@ class DashboardTest(Base):
         self.configure()
         cache_dir = self.c.config().cache_dir
         self.assertEqual(self.c.snapshot(True).cache.files, 0)
-        d = os.path.join(cache_dir, "vfs", "archdrive")
+        d = os.path.join(cache_dir, "vfs", "mountly")
         os.makedirs(d)
         with open(os.path.join(d, "f"), "w") as fh:
             fh.write("x")

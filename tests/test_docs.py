@@ -27,8 +27,8 @@ class DocsTest(unittest.TestCase):
 
     def test_install(self) -> None:
         t = text("docs/INSTALL.md")
-        self.assertIn("secret-tool clear app arch-drive", t)
-        self.assertIn("disable --now arch-drive.service", t)
+        self.assertIn("secret-tool clear app mountly", t)
+        self.assertIn("disable --now mountly.service", t)
         self.assertRegex(t, r"(?m)^#+ Uninstall")
 
     def test_oauth(self) -> None:

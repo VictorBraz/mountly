@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from arch_drive.monitor.journal import parse_journal_line
+from mountly.monitor.journal import parse_journal_line
 
 
 class JournalTest(unittest.TestCase):

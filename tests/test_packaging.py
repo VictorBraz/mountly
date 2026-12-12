@@ -9,21 +9,22 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from arch_drive import __version__
-from arch_drive.core.constants import APP_ID
-from arch_drive.core.systemd_units import render_monitor_unit, render_mount_unit
+from mountly import __version__
+from mountly.core.constants import APP_ID
+from mountly.core.systemd_units import render_monitor_unit, render_mount_unit
 
 ROOT = Path(__file__).resolve().parent.parent
 DESKTOP = ROOT / "data" / f"{APP_ID}.desktop"
 METAINFO = ROOT / "data" / f"{APP_ID}.metainfo.xml"
-ICON = ROOT / "data" / "icons" / "hicolor" / "scalable" / "apps" / f"{APP_ID}.svg"
+ICON_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
+ICON_ROOT = ROOT / "data" / "icons" / "hicolor"
 
 
 class SystemdUnitsTest(unittest.TestCase):
     def test_static_units_match_renderers(self):
         for name, render in (
-            ("arch-drive.service", render_mount_unit),
-            ("arch-drive-monitor.service", render_monitor_unit),
+            ("mountly.service", render_mount_unit),
+            ("mountly-monitor.service", render_monitor_unit),
         ):
             with self.subTest(name):
                 self.assertEqual((ROOT / "data" / "systemd" / name).read_text(), render("/usr/bin"))
@@ -35,13 +36,13 @@ class PyprojectTest(unittest.TestCase):
         self.assertEqual(
             data["project"]["scripts"],
             {
-                "arch-drive": "arch_drive.gui.app:main",
-                "arch-drive-mount": "arch_drive.core.runner:main",
-                "arch-drive-monitor": "arch_drive.monitor.service:main",
+                "mountly": "mountly.gui.app:main",
+                "mountly-mount": "mountly.core.runner:main",
+                "mountly-monitor": "mountly.monitor.service:main",
             },
         )
         self.assertEqual(data["project"]["dependencies"], [])
-        self.assertEqual(data["tool"]["setuptools"]["dynamic"]["version"]["attr"], "arch_drive.__version__")
+        self.assertEqual(data["tool"]["setuptools"]["dynamic"]["version"]["attr"], "mountly.__version__")
         self.assertEqual(data["tool"]["setuptools"]["packages"]["find"]["where"], ["src"])
 
 
@@ -54,7 +55,7 @@ class DesktopTest(unittest.TestCase):
         for key in ("Type", "Name", "Comment", "Exec", "Icon", "Terminal", "Categories"):
             self.assertIn(key, entry)
         self.assertEqual(entry["Icon"], APP_ID)
-        self.assertEqual(entry["Exec"], "arch-drive")
+        self.assertEqual(entry["Exec"], "mountly")
 
     @unittest.skipUnless(shutil.which("desktop-file-validate"), "desktop-file-validate missing")
     def test_validate(self):
@@ -74,15 +75,33 @@ class MetainfoTest(unittest.TestCase):
 
 
 class IconTest(unittest.TestCase):
-    def test_svg_safe(self):
-        root = ET.parse(ICON).getroot()
-        self.assertEqual(root.get("viewBox"), "0 0 128 128")
-        for el in root.iter():
-            tag = el.tag.rsplit("}", 1)[-1]
-            self.assertNotIn(tag, {"image", "script", "foreignObject"})
-            for attr, value in el.attrib.items():
-                if attr.rsplit("}", 1)[-1] == "href":
-                    self.assertFalse(value.startswith("http"), value)
+    def test_pngs_exist_with_matching_size(self):
+        for n in ICON_SIZES:
+            path = ICON_ROOT / f"{n}x{n}" / "apps" / f"{APP_ID}.png"
+            with self.subTest(size=n):
+                head = path.read_bytes()[:24]
+                self.assertEqual(head[:8], b"\x89PNG\r\n\x1a\n")
+                self.assertEqual((int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")), (n, n))
+
+    def test_no_svg_and_master_kept_in_repo(self):
+        self.assertFalse(list(ICON_ROOT.rglob("*.svg")))
+        self.assertTrue((ROOT / "data" / "icons" / "mountly-logo.png").is_file())
+
+    def test_every_packaging_recipe_installs_every_size(self):
+        recipes = {
+            "packaging/arch/PKGBUILD": r"for n in " + " ".join(map(str, ICON_SIZES)) + "; do",
+            "packaging/aur/PKGBUILD": r"for n in " + " ".join(map(str, ICON_SIZES)) + "; do",
+            "packaging/rpm/mountly.spec": r"for n in " + " ".join(map(str, ICON_SIZES)) + "; do",
+            "Makefile": "ICON_SIZES := " + " ".join(map(str, ICON_SIZES)),
+        }
+        for rel, needle in recipes.items():
+            with self.subTest(rel):
+                self.assertIn(needle, (ROOT / rel).read_text())
+        install = (ROOT / "packaging/debian/mountly.install").read_text()
+        spec = (ROOT / "packaging/rpm/mountly.spec").read_text()
+        for n in ICON_SIZES:
+            self.assertIn(f"{n}x{n}/apps/{APP_ID}.png usr/share/icons/hicolor/{n}x{n}/apps", install)
+            self.assertIn(f"%{{_datadir}}/icons/hicolor/{n}x{n}/apps/{APP_ID}.png", spec)
 
 
 class PkgbuildTest(unittest.TestCase):
@@ -98,7 +117,7 @@ class PkgbuildTest(unittest.TestCase):
             self.assertIn(dep, deps)
 
     def test_installs_units(self):
-        for unit in ("arch-drive.service", "arch-drive-monitor.service"):
+        for unit in ("mountly.service", "mountly-monitor.service"):
             self.assertRegex(self.text, rf"usr/lib/systemd/user/{re.escape(unit)}")
 
 
@@ -107,18 +126,18 @@ class DistroPackagesTest(unittest.TestCase):
         return (ROOT / rel).read_text()
 
     def test_debian(self):
-        self.assertTrue(self.read("packaging/debian/changelog").startswith(f"arch-drive ({__version__})"))
+        self.assertTrue(self.read("packaging/debian/changelog").startswith(f"mountly ({__version__})"))
         control = self.read("packaging/debian/control")
         for dep in ("python3-gi", "gir1.2-gtk-4.0", "gir1.2-adw-1 (>= 1.5)", "gir1.2-secret-1", "fuse3", "rclone"):
             self.assertIn(dep, control)
         self.assertIn("pybuild-plugin-pyproject", control)
-        install = self.read("packaging/debian/arch-drive.install")
+        install = self.read("packaging/debian/mountly.install")
         self.assertIn("usr/lib/systemd/user", install)
         self.assertIn(APP_ID, install)
         self.assertIn("PYTHONPATH=src", self.read("packaging/debian/rules"))
 
     def test_rpm_spec(self):
-        spec = self.read("packaging/rpm/arch-drive.spec")
+        spec = self.read("packaging/rpm/mountly.spec")
         self.assertRegex(spec, rf"(?m)^Version:\s+{re.escape(__version__)}$")
         for needle in ("%{_userunitdir}", "suse_version", "typelib-1_0-Adw-1", "libadwaita", "fuse3", "rclone"):
             self.assertIn(needle, spec)
@@ -145,7 +164,7 @@ class DistroPackagesTest(unittest.TestCase):
             self.assertIn(image, ci)
 
 
-@unittest.skipUnless(os.environ.get("ARCH_DRIVE_TEST_MAKE") == "1" and shutil.which("make"), "set ARCH_DRIVE_TEST_MAKE=1")
+@unittest.skipUnless(os.environ.get("MOUNTLY_TEST_MAKE") == "1" and shutil.which("make"), "set MOUNTLY_TEST_MAKE=1")
 class MakeRoundTripTest(unittest.TestCase):
     def test_install_uninstall(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -155,13 +174,17 @@ class MakeRoundTripTest(unittest.TestCase):
             env["HOME"] = str(home)
             args = ["make", "-C", str(ROOT), f"PREFIX={prefix}", "SYSTEMCTL=false"]
             subprocess.run(args + ["install"], check=True, env=env, capture_output=True)
-            for rel in ("bin/arch-drive", "bin/arch-drive-mount", "bin/arch-drive-monitor"):
+            for rel in ("bin/mountly", "bin/mountly-mount", "bin/mountly-monitor"):
                 self.assertTrue(os.access(prefix / rel, os.X_OK), rel)
-            self.assertIn(f"ExecStart={prefix}/bin/arch-drive-mount", (home / ".local/share/systemd/user/arch-drive.service").read_text())
-            self.assertIn(f"Exec={prefix}/bin/arch-drive", (home / f".local/share/applications/{APP_ID}.desktop").read_text())
+            self.assertIn(f"ExecStart={prefix}/bin/mountly-mount", (home / ".local/share/systemd/user/mountly.service").read_text())
+            self.assertIn(f"Exec={prefix}/bin/mountly", (home / f".local/share/applications/{APP_ID}.desktop").read_text())
             subprocess.run(args + ["uninstall"], check=True, env=env, capture_output=True)
             left = [p for base in (prefix, home) for p in base.rglob("*") if p.is_file()]
             self.assertEqual(left, [])
+            subprocess.run(args + ["install"], check=True, env=env, capture_output=True)
+            icons = sorted(p.relative_to(home / ".local/share/icons/hicolor").as_posix() for p in (home / ".local/share/icons/hicolor").rglob("*.png"))
+            self.assertEqual(icons, sorted(f"{n}x{n}/apps/{APP_ID}.png" for n in ICON_SIZES))
+            subprocess.run(args + ["uninstall"], check=True, env=env, capture_output=True)
 
     def test_ignores_relative_xdg_data_home(self):
         with tempfile.TemporaryDirectory() as tmp:

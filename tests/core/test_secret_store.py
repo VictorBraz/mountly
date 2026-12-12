@@ -2,7 +2,7 @@ import os
 import unittest
 import uuid
 
-from arch_drive.core.secret_store import (
+from mountly.core.secret_store import (
     ClientCredentials,
     KeyringUnavailable,
     LibsecretStore,
@@ -59,7 +59,17 @@ class MemoryStoreTest(unittest.TestCase):
         self.assertEqual([k.value for k in SecretKind], ["client_id", "client_secret", "rclone_token"])
 
 
-@unittest.skipUnless(os.environ.get("ARCH_DRIVE_TEST_KEYRING") == "1", "set ARCH_DRIVE_TEST_KEYRING=1 to use the real keyring")
+class LibsecretAttrsTest(unittest.TestCase):
+    def test_defaults_use_current_names(self):
+        self.assertEqual(LibsecretStore()._attrs(SecretKind.TOKEN), {"app": "mountly", "kind": "rclone_token"})
+
+    def test_overrides_reach_old_items(self):
+        store = LibsecretStore(schema_name="old.schema", app_attr="old-app")
+        self.assertEqual(store._attrs(SecretKind.TOKEN), {"app": "old-app", "kind": "rclone_token"})
+        self.assertEqual(store._schema_name, "old.schema")
+
+
+@unittest.skipUnless(os.environ.get("MOUNTLY_TEST_KEYRING") == "1", "set MOUNTLY_TEST_KEYRING=1 to use the real keyring")
 class LibsecretStoreTest(unittest.TestCase):
     def test_round_trip(self):
         store = LibsecretStore(extra_attrs={"test": str(uuid.uuid4())})

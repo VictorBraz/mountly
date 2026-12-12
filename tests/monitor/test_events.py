@@ -1,6 +1,6 @@
 import unittest
 
-from arch_drive.monitor.events import LogEventKind, classify_journal_message
+from mountly.monitor.events import LogEventKind, classify_journal_message
 
 
 class EventsTest(unittest.TestCase):
@@ -11,7 +11,7 @@ class EventsTest(unittest.TestCase):
             self.assertIs(classify_journal_message(m), LogEventKind.AUTH_EXPIRED)
 
     def test_ordinary(self):
-        for m in ("INFO  : a/b.txt: Copied (new)", "Started Arch Drive", "", "INFO  : invalid_grant.txt: Copied (new)",
+        for m in ("INFO  : a/b.txt: Copied (new)", "Started Mountly", "", "INFO  : invalid_grant.txt: Copied (new)",
                   "Token has been expired or revoked.txt: Copied (new)"):
             self.assertIsNone(classify_journal_message(m))
 

@@ -1,7 +1,7 @@
 import subprocess
 import unittest
 
-from arch_drive.core.systemctl import Systemctl, SystemctlError, UnitState
+from mountly.core.systemctl import Systemctl, SystemctlError, UnitState
 from tests.fakes import FakeRun, completed
 
 PROPS = "LoadState,ActiveState,SubState,Result,ExecMainStatus,ActiveEnterTimestamp"
@@ -15,16 +15,16 @@ class SystemctlTest(unittest.TestCase):
         sc = Systemctl(run)
         sc.start()
         sc.stop()
-        sc.restart("arch-drive-monitor.service")
-        sc.enable("arch-drive.service", "arch-drive-monitor.service")
-        sc.disable("arch-drive.service")
+        sc.restart("mountly-monitor.service")
+        sc.enable("mountly.service", "mountly-monitor.service")
+        sc.disable("mountly.service")
         sc.daemon_reload()
         self.assertEqual(run.calls, [
-            ["systemctl", "--user", "start", "arch-drive.service"],
-            ["systemctl", "--user", "stop", "arch-drive.service"],
-            ["systemctl", "--user", "restart", "arch-drive-monitor.service"],
-            ["systemctl", "--user", "enable", "arch-drive.service", "arch-drive-monitor.service"],
-            ["systemctl", "--user", "disable", "arch-drive.service"],
+            ["systemctl", "--user", "start", "mountly.service"],
+            ["systemctl", "--user", "stop", "mountly.service"],
+            ["systemctl", "--user", "restart", "mountly-monitor.service"],
+            ["systemctl", "--user", "enable", "mountly.service", "mountly-monitor.service"],
+            ["systemctl", "--user", "disable", "mountly.service"],
             ["systemctl", "--user", "daemon-reload"],
         ])
 
@@ -33,13 +33,13 @@ class SystemctlTest(unittest.TestCase):
         sc = Systemctl(run)
         self.assertTrue(sc.is_enabled())
         self.assertFalse(sc.is_enabled())
-        self.assertEqual(run.calls[0], ["systemctl", "--user", "is-enabled", "arch-drive.service"])
+        self.assertEqual(run.calls[0], ["systemctl", "--user", "is-enabled", "mountly.service"])
 
     def test_state_parse(self):
         run = FakeRun([completed(stdout=SHOW)])
         st = Systemctl(run).state()
         self.assertEqual(st, UnitState("loaded", "active", "running", "success", 0, 1797016800.0))
-        self.assertEqual(run.calls[0], ["systemctl", "--user", "show", "--timestamp=unix", "-p", PROPS, "arch-drive.service"])
+        self.assertEqual(run.calls[0], ["systemctl", "--user", "show", "--timestamp=unix", "-p", PROPS, "mountly.service"])
 
     def test_state_empty_timestamp_and_not_found(self):
         out = "LoadState=not-found\nActiveState=inactive\nSubState=dead\nActiveEnterTimestamp=\nResult=success\nExecMainStatus=0\n"
@@ -56,13 +56,13 @@ class SystemctlTest(unittest.TestCase):
         self.assertEqual((st.exec_main_status, st.active_enter_ts), (None, None))
 
     def test_error_has_last_stderr_line_only(self):
-        run = FakeRun([completed(returncode=1, stderr="warning: noise\nFailed to start arch-drive.service: Unit not found.\n",
+        run = FakeRun([completed(returncode=1, stderr="warning: noise\nFailed to start mountly.service: Unit not found.\n",
                                  stdout="SECRET_ENV=hunter2\n")])
         with self.assertRaises(SystemctlError) as cm:
             Systemctl(run).start()
         msg = str(cm.exception)
         self.assertIn("start", msg)
-        self.assertIn("arch-drive.service", msg)
+        self.assertIn("mountly.service", msg)
         self.assertIn("Unit not found", msg)
         self.assertNotIn("noise", msg)
         self.assertNotIn("hunter2", msg)

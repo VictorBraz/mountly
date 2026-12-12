@@ -1,7 +1,7 @@
-Source: arch-drive
+Source: mountly
 Section: utils
 Priority: optional
-Maintainer: Arch Drive contributors <arch-drive@users.noreply.github.com>
+Maintainer: Mountly contributors <mountly@users.noreply.github.com>
 Build-Depends:
  debhelper-compat (= 13),
  dh-python,
@@ -10,10 +10,10 @@ Build-Depends:
  python3-setuptools (>= 68),
  python3-wheel,
 Standards-Version: 4.7.0
-Homepage: https://github.com/archdrive/arch-drive
+Homepage: https://github.com/mountly/mountly
 Rules-Requires-Root: no
 
-Package: arch-drive
+Package: mountly
 Architecture: all
 Depends:
  ${python3:Depends},
@@ -25,12 +25,15 @@ Depends:
  gir1.2-secret-1,
  fuse3,
  rclone,
+Conflicts: arch-drive
+Replaces: arch-drive
+Provides: arch-drive
 Recommends:
  gnome-keyring,
 Suggests:
  libsecret-tools,
 Description: Stream your Google Drive as a folder (rclone mount, GNOME)
- Arch Drive mounts Google Drive as a normal folder using rclone, so files
+ Mountly mounts Google Drive as a normal folder using rclone, so files
  open on demand instead of being synced in full. It has a GTK4/libadwaita
  setup guide and dashboard, and runs the mount and a status monitor as
  systemd user services. Credentials are kept in the login keyring.

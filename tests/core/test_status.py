@@ -1,7 +1,7 @@
 import unittest
 
-from arch_drive.core.status import STATUS_LABELS, ConnectionStatus as S, compute_status
-from arch_drive.core.systemctl import UnitState
+from mountly.core.status import STATUS_LABELS, ConnectionStatus as S, compute_status
+from mountly.core.systemctl import UnitState
 
 
 def unit(active, sub="running", load="loaded"):

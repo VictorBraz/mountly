@@ -3,14 +3,14 @@
 ## First look
 
 ```bash
-systemctl --user status arch-drive.service
-journalctl --user -u arch-drive.service -b
+systemctl --user status mountly.service
+journalctl --user -u mountly.service -b
 ```
 
 To see the exact rclone command and environment without starting anything (secrets are redacted):
 
 ```bash
-arch-drive-mount --dry-run
+mountly-mount --dry-run
 ```
 
 ## Exit codes
@@ -19,15 +19,15 @@ The mount service logs one of these when it stops. 75 is retried automatically. 
 
 ### 75: keyring locked or unavailable
 
-Message: "The login keyring is locked or unavailable. Unlock it; Arch Drive retries automatically." Cause: with auto-login, the keyring starts locked. Unlock it (any app that asks for the keyring password, or your keyring manager), and the service retries on its own.
+Message: "The login keyring is locked or unavailable. Unlock it; Mountly retries automatically." Cause: with auto-login, the keyring starts locked. Unlock it (any app that asks for the keyring password, or your keyring manager), and the service retries on its own.
 
 ### 78: invalid settings
 
-Message: "The Arch Drive settings are invalid. Open Arch Drive and check the mount and cache folders." Cause: unreadable config, or a mount or cache folder failed validation (for example outside your home, a symlink, or nested). Check with `arch-drive-mount --check`.
+Message: "The Mountly settings are invalid. Open Mountly and check the mount and cache folders." Cause: unreadable config, or a mount or cache folder failed validation (for example outside your home, a symlink, or nested). Check with `mountly-mount --check`.
 
 ### 79: not signed in
 
-Message: "Arch Drive is not signed in to Google. Open Arch Drive and sign in." Cause: no config file, or a secret is missing from the keyring. Open the app and sign in.
+Message: "Mountly is not signed in to Google. Open Mountly and sign in." Cause: no config file, or a secret is missing from the keyring. Open the app and sign in.
 
 ### 80: mount folder busy
 
@@ -39,7 +39,7 @@ Message: "rclone is not installed. Install the rclone package." Fix: install rcl
 
 ### 82: rclone too old
 
-Message: "rclone is too old. Arch Drive needs rclone 1.66 or newer. Open Arch Drive for update instructions." Cause: the installed rclone is older than 1.66. Ubuntu 24.04 and Debian 13 package an older release (for example 1.60). Check with `rclone version`. Fix: install rclone from rclone.org, see [INSTALL.md](INSTALL.md), then restart the service.
+Message: "rclone is too old. Mountly needs rclone 1.66 or newer. Open Mountly for update instructions." Cause: the installed rclone is older than 1.66. Ubuntu 24.04 and Debian 13 package an older release (for example 1.60). Check with `rclone version`. Fix: install rclone from rclone.org, see [INSTALL.md](INSTALL.md), then restart the service.
 
 ### 83: fusermount3 missing
 
@@ -90,7 +90,7 @@ systemctl --user daemon-reload
 ### Uploads stuck or errored
 
 ```bash
-journalctl --user -u arch-drive.service -b | grep -i -E "error|failed"
+journalctl --user -u mountly.service -b | grep -i -E "error|failed"
 ```
 
 Check your network and your Drive storage quota. Failed uploads retry with backoff, and pending files stay in the cache.
@@ -102,7 +102,7 @@ The cache cap `--vfs-cache-max-size` is soft. Lower `vfs_cache_max_size` or rais
 ### Notifications missing
 
 ```bash
-systemctl --user status arch-drive-monitor.service
+systemctl --user status mountly-monitor.service
 ```
 
-Start it with `systemctl --user enable --now arch-drive-monitor.service` if it is not running.
+Start it with `systemctl --user enable --now mountly-monitor.service` if it is not running.

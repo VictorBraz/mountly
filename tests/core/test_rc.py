@@ -6,14 +6,14 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler
 
-from arch_drive.core.rc import RcClient, RcError, RcUnavailable
+from mountly.core.rc import RcClient, RcError, RcUnavailable
 
 VFS = {
     "diskCache": {
         "bytesUsed": 1234, "erroredFiles": 2, "files": 5, "hashType": 1, "outOfSpace": True,
-        "path": "/x/vfs/archdrive", "pathMeta": "/x/vfsMeta/archdrive", "uploadsInProgress": 1, "uploadsQueued": 3,
+        "path": "/x/vfs/mountly", "pathMeta": "/x/vfsMeta/mountly", "uploadsInProgress": 1, "uploadsQueued": 3,
     },
-    "fs": "archdrive:", "inUse": 1,
+    "fs": "mountly:", "inUse": 1,
 }
 
 

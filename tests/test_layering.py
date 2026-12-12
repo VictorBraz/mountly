@@ -4,7 +4,7 @@ import ast
 import pathlib
 import unittest
 
-PKG = pathlib.Path(__file__).resolve().parent.parent / "src" / "arch_drive"
+PKG = pathlib.Path(__file__).resolve().parent.parent / "src" / "mountly"
 
 
 def imported_modules(path: pathlib.Path) -> list[tuple[str, int]]:
@@ -32,7 +32,7 @@ class LayeringTest(unittest.TestCase):
         self.assertTrue(files)
         for f in files:
             for mod, line in imported_modules(f):
-                for banned in ("arch_drive.gui", "arch_drive.monitor"):
+                for banned in ("mountly.gui", "mountly.monitor"):
                     self.assertFalse(mod == banned or mod.startswith(banned + "."), f"{f.name}:{line} imports {mod}")
 
     def test_core_imports_gi_only_in_secret_store(self):
@@ -53,7 +53,7 @@ class LayeringTest(unittest.TestCase):
         for f in sorted((PKG / "core").glob("*.py")):
             for mod, line in imported_modules(f):
                 top = mod.split(".")[0]
-                self.assertTrue(top in stdlib or top in ("arch_drive", "gi"), f"{f.name}:{line} imports {mod}")
+                self.assertTrue(top in stdlib or top in ("mountly", "gi"), f"{f.name}:{line} imports {mod}")
 
     def test_monitor_never_imports_gtk_or_adw(self):
         monitor = PKG / "monitor"
@@ -62,7 +62,7 @@ class LayeringTest(unittest.TestCase):
         for f in sorted(monitor.rglob("*.py")):
             for mod, line in imported_modules(f):
                 self.assertNotIn(mod.rsplit(".", 1)[-1], ("Gtk", "Adw"), f"{f.name}:{line} imports {mod}")
-                self.assertFalse(mod.startswith("arch_drive.gui"), f"{f.name}:{line} imports {mod}")
+                self.assertFalse(mod.startswith("mountly.gui"), f"{f.name}:{line} imports {mod}")
 
 
 if __name__ == "__main__":

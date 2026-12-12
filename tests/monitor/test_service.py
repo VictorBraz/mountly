@@ -1,6 +1,6 @@
 import unittest
 
-from arch_drive.monitor.service import ConnectedWriteGate
+from mountly.monitor.service import ConnectedWriteGate
 
 
 class GateTest(unittest.TestCase):

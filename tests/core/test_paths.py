@@ -4,8 +4,8 @@ import unittest
 from dataclasses import replace
 from unittest import mock
 
-from arch_drive.core.mountinfo import MountEntry
-from arch_drive.core.paths import (
+from mountly.core.mountinfo import MountEntry
+from mountly.core.paths import (
     PATH_ERROR_CODES,
     MountpointState,
     PathError,
@@ -35,19 +35,19 @@ class PathsTest(unittest.TestCase):
 
     def test_xdg_from_env(self):
         p = self.paths
-        self.assertEqual(p.config_file, os.path.join(self.home, ".config/arch-drive/config.json"))
-        self.assertEqual(p.state_file, os.path.join(self.home, ".local/state/arch-drive/state.json"))
-        self.assertEqual(p.default_cache_dir, os.path.join(self.home, ".cache/arch-drive"))
-        self.assertEqual(p.rc_socket, os.path.join(self.tmp, "run/arch-drive/rc.sock"))
+        self.assertEqual(p.config_file, os.path.join(self.home, ".config/mountly/config.json"))
+        self.assertEqual(p.state_file, os.path.join(self.home, ".local/state/mountly/state.json"))
+        self.assertEqual(p.default_cache_dir, os.path.join(self.home, ".cache/mountly"))
+        self.assertEqual(p.rc_socket, os.path.join(self.tmp, "run/mountly/rc.sock"))
         self.assertEqual(p.gtk_bookmarks, os.path.join(self.home, ".config/gtk-3.0/bookmarks"))
         self.assertEqual(p.default_mount_dir, os.path.join(self.home, "Cloud/GoogleDrive"))
 
     def test_xdg_fallback_when_unset_or_relative(self):
         env = {"HOME": self.home, "XDG_CONFIG_HOME": "relative/cfg", "XDG_RUNTIME_DIR": "rel"}
         p = default_paths(env)
-        self.assertEqual(p.config_dir, os.path.join(self.home, ".config/arch-drive"))
-        self.assertEqual(p.default_cache_dir, os.path.join(self.home, ".cache/arch-drive"))
-        self.assertEqual(p.state_dir, os.path.join(self.home, ".local/state/arch-drive"))
+        self.assertEqual(p.config_dir, os.path.join(self.home, ".config/mountly"))
+        self.assertEqual(p.default_cache_dir, os.path.join(self.home, ".cache/mountly"))
+        self.assertEqual(p.state_dir, os.path.join(self.home, ".local/state/mountly"))
         self.assertIsNone(p.runtime_dir)
         self.assertIsNone(p.rc_socket)
 
@@ -74,7 +74,7 @@ class PathsTest(unittest.TestCase):
             "too_long": h + "/" + "a" * 5000,
             "not_absolute": "relative/dir",
             "root_or_home": h,
-            "outside_home": "/etc/arch-drive-test",
+            "outside_home": "/etc/mountly-test",
             "symlink": h + "/link/sub",
             "not_dir": h + "/file",
             "protected_ancestor": os.path.join(h, ".config"),
@@ -84,7 +84,7 @@ class PathsTest(unittest.TestCase):
             seen.add(want)
         self.assertEqual(self.code("/"), "root_or_home")
         self.assertEqual(self.code(h + "/../escape"), "outside_home")
-        with mock.patch("arch_drive.core.paths.os.getuid", return_value=os.getuid() + 1):
+        with mock.patch("mountly.core.paths.os.getuid", return_value=os.getuid() + 1):
             self.assertEqual(self.code(h + "/real"), "not_owned")
         seen.add("not_owned")
         with self.assertRaises(PathError) as cm:
@@ -137,7 +137,7 @@ class PathsTest(unittest.TestCase):
         with open(f, "w"):
             pass
         self.assertEqual(mountpoint_state(f, []), MountpointState.NOT_DIR)
-        ours = MountEntry(d, "fuse.rclone", "archdrive:")
+        ours = MountEntry(d, "fuse.rclone", "mountly:")
         self.assertEqual(mountpoint_state(d, [ours]), MountpointState.OURS)
         for foreign in (MountEntry(d, "ext4", "/dev/sda1"), MountEntry(d, "fuse.rclone", "other:")):
             self.assertEqual(mountpoint_state(d, [foreign]), MountpointState.FOREIGN)

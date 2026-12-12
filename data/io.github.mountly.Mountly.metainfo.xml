@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.mountly.Mountly</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Mountly</name>
+  <developer id="io.github.mountly">
+    <name>Mountly contributors</name>
+  </developer>
+  <summary>Stream your Google Drive as a folder</summary>
+  <description>
+    <p>Mountly mounts your Google Drive as a normal folder using rclone, so files appear in the GNOME Files sidebar and open on demand instead of being synced in full.</p>
+    <p>It uses your own Google Cloud OAuth client; you create it once and Mountly stores the credentials in your keyring. Mountly is not affiliated with or endorsed by Google.</p>
+  </description>
+  <launchable type="desktop-id">io.github.mountly.Mountly.desktop</launchable>
+  <url type="homepage">https://github.com/mountly/mountly</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-12"/>
+  </releases>
+</component>

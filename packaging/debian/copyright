@@ -1,9 +1,9 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: arch-drive
-Source: https://github.com/archdrive/arch-drive
+Upstream-Name: mountly
+Source: https://github.com/mountly/mountly
 
 Files: *
-Copyright: 2026 Arch Drive contributors
+Copyright: 2026 Mountly contributors
 License: MIT
 
 License: MIT

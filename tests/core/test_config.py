@@ -7,7 +7,7 @@ from pathlib import Path
 from dataclasses import replace
 from unittest import mock
 
-from arch_drive.core.config import (
+from mountly.core.config import (
     Config,
     ConfigError,
     ConfigMissing,
@@ -21,7 +21,7 @@ from arch_drive.core.config import (
     save_config,
     validate_config,
 )
-from arch_drive.core.paths import default_paths
+from mountly.core.paths import default_paths
 from tests import fakes
 
 
@@ -43,7 +43,7 @@ class ConfigTest(unittest.TestCase):
 
     def test_defaults_from_home(self):
         self.assertEqual(self.cfg.mount_dir, os.path.join(self.paths.home, "Cloud/GoogleDrive"))
-        self.assertEqual(self.cfg.cache_dir, os.path.join(self.paths.home, ".cache/arch-drive"))
+        self.assertEqual(self.cfg.cache_dir, os.path.join(self.paths.home, ".cache/mountly"))
         self.assertEqual(self.cfg.rclone, RcloneOptions())
         validate_config(self.cfg, self.paths)
 
@@ -143,7 +143,7 @@ class ConfigTest(unittest.TestCase):
     def test_atomic_write_keeps_old_file_on_failure(self):
         save_config(self.paths, self.cfg)
         before = Path(self.paths.config_file).read_text()
-        with mock.patch("arch_drive.core.fsutil.os.replace", side_effect=OSError("boom")):
+        with mock.patch("mountly.core.fsutil.os.replace", side_effect=OSError("boom")):
             with self.assertRaises(OSError):
                 save_config(self.paths, self.with_opts(transfers=9))
         self.assertEqual(Path(self.paths.config_file).read_text(), before)

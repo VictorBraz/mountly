@@ -14,9 +14,9 @@ check() {
   fi
 }
 
-check "arch_drive.__version__" "$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/arch_drive/__init__.py)"
+check "mountly.__version__" "$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/mountly/__init__.py)"
 check "debian/changelog" "$(sed -n '1s/^[^(]*(\([^)]*\)).*$/\1/p' packaging/debian/changelog)"
-check "arch-drive.spec" "$(sed -n 's/^Version:[[:space:]]*//p' packaging/rpm/arch-drive.spec)"
+check "mountly.spec" "$(sed -n 's/^Version:[[:space:]]*//p' packaging/rpm/mountly.spec)"
 check "arch PKGBUILD" "$(sed -n 's/^pkgver=//p' packaging/arch/PKGBUILD)"
 check "aur PKGBUILD" "$(sed -n 's/^pkgver=//p' packaging/aur/PKGBUILD)"
 

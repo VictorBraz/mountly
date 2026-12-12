@@ -8,13 +8,13 @@ import tempfile
 import unittest
 from unittest import mock
 
-from arch_drive.core import runner
-from arch_drive.core.config import default_config, save_config
-from arch_drive.core.constants import EXIT_MESSAGES, ExitCode
-from arch_drive.core.mountinfo import MountEntry
-from arch_drive.core.paths import default_paths
-from arch_drive.core.rclone import build_env, build_mount_argv
-from arch_drive.core.secret_store import (
+from mountly.core import runner
+from mountly.core.config import default_config, save_config
+from mountly.core.constants import EXIT_MESSAGES, ExitCode
+from mountly.core.mountinfo import MountEntry
+from mountly.core.paths import default_paths
+from mountly.core.rclone import build_env, build_mount_argv
+from mountly.core.secret_store import (
     ClientCredentials,
     KeyringUnavailable,
     MemoryStore,
@@ -227,7 +227,7 @@ class ExitCodeTest(RunnerBase):
     def test_mount_dir_creation_oserror_80(self):
         self.save()
         for exc in (NotADirectoryError(20, "Not a directory"), PermissionError(13, "Permission denied")):
-            with mock.patch("arch_drive.core.runner.ensure_private_dir", side_effect=exc):
+            with mock.patch("mountly.core.runner.ensure_private_dir", side_effect=exc):
                 self.assertEqual(self.go(), 80)
         self.assertEqual(self.execs, [])
         self.assertIn("cannot prepare mount folder", self.err.getvalue())
@@ -235,7 +235,7 @@ class ExitCodeTest(RunnerBase):
     def test_cache_dir_creation_oserror_78(self):
         self.save()
         os.makedirs(self.cfg.mount_dir)  # mount dir exists: only cache/runtime creation fails
-        with mock.patch("arch_drive.core.runner.ensure_private_dir", side_effect=PermissionError(13, "Permission denied")):
+        with mock.patch("mountly.core.runner.ensure_private_dir", side_effect=PermissionError(13, "Permission denied")):
             self.assertEqual(self.go(), 78)
         self.assertEqual(self.execs, [])
 
@@ -280,13 +280,13 @@ class StartTest(RunnerBase):
         self.assertEqual(env, build_env(self.env, creds))
         for d in (self.cfg.mount_dir, self.cfg.cache_dir, self.paths.runtime_dir):
             self.assertEqual(stat.S_IMODE(os.stat(d).st_mode), 0o700, d)
-        self.assertIn("exec /usr/bin/rclone mount archdrive:", self.err.getvalue())
-        self.assertTrue(self.err.getvalue().startswith("arch-drive-mount: "))
+        self.assertIn("exec /usr/bin/rclone mount mountly:", self.err.getvalue())
+        self.assertTrue(self.err.getvalue().startswith("mountly-mount: "))
         self.assert_no_secrets()
 
     def test_ours_stale_is_unmounted_then_exec(self):
         self.save()
-        self.mounts = [MountEntry(self.cfg.mount_dir, "fuse.rclone", "archdrive:")]
+        self.mounts = [MountEntry(self.cfg.mount_dir, "fuse.rclone", "mountly:")]
         self.deps()  # build once to prove construction has no side effects
 
         def read_mounts():
@@ -298,7 +298,7 @@ class StartTest(RunnerBase):
 
     def test_ours_still_mounted_after_unmount_80(self):
         self.save()
-        self.mounts = [MountEntry(self.cfg.mount_dir, "fuse.rclone", "archdrive:")]
+        self.mounts = [MountEntry(self.cfg.mount_dir, "fuse.rclone", "mountly:")]
         self.assertEqual(self.go(), 80)
         self.assertEqual(self.execs, [])
 
@@ -371,7 +371,7 @@ class ModesTest(RunnerBase):
 
     def test_check_with_stale_ours_does_not_unmount(self):
         self.save()
-        self.mounts = [MountEntry(self.cfg.mount_dir, "fuse.rclone", "archdrive:")]
+        self.mounts = [MountEntry(self.cfg.mount_dir, "fuse.rclone", "mountly:")]
         self.assertEqual(self.go(["--check"]), 0)
         self.assertEqual(self.run.calls, [])
 
@@ -392,9 +392,9 @@ class ModesTest(RunnerBase):
         self.assertEqual(self.execs, [])
         data = json.loads(self.out.getvalue())
         self.assertEqual(data["argv"], build_mount_argv("/usr/bin/rclone", self.cfg, self.paths))
-        self.assertEqual(data["env"]["RCLONE_CONFIG_ARCHDRIVE_CLIENT_SECRET"], "<redacted>")
-        self.assertEqual(data["env"]["RCLONE_CONFIG_ARCHDRIVE_TOKEN"], "<redacted>")
-        self.assertEqual(data["env"]["RCLONE_CONFIG_ARCHDRIVE_TYPE"], "drive")
+        self.assertEqual(data["env"]["RCLONE_CONFIG_MOUNTLY_CLIENT_SECRET"], "<redacted>")
+        self.assertEqual(data["env"]["RCLONE_CONFIG_MOUNTLY_TOKEN"], "<redacted>")
+        self.assertEqual(data["env"]["RCLONE_CONFIG_MOUNTLY_TYPE"], "drive")
         self.assertEqual(list(data["env"]), sorted(data["env"]))
         self.assertTrue(all(k.startswith("RCLONE_") for k in data["env"]))
         self.assert_no_secrets()
@@ -406,7 +406,7 @@ class ModesTest(RunnerBase):
 
     def test_unmount_stale_ours_and_foreign(self):
         self.save()
-        self.mounts = [MountEntry(self.cfg.mount_dir, "fuse.rclone", "archdrive:")]
+        self.mounts = [MountEntry(self.cfg.mount_dir, "fuse.rclone", "mountly:")]
         self.assertEqual(self.go(["--unmount-stale"]), 0)
         self.assertEqual(self.run.calls, [["fusermount3", "-uz", self.cfg.mount_dir]])
         self.run.calls.clear()

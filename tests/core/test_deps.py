@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from unittest import mock
 
-from arch_drive.core.constants import MIN_RCLONE, ExitCode
-from arch_drive.core.deps import (
+from mountly.core.constants import MIN_RCLONE, ExitCode
+from mountly.core.deps import (
     DependencyReport,
     check_dependencies,
     distro_family,
@@ -56,7 +56,7 @@ class CheckDependenciesTest(unittest.TestCase):
     def test_too_old(self):
         rep = check_dependencies(self.which(), FakeRun([completed(stdout="rclone v1.60.1-DEV\n")]))
         self.assertEqual(rep.exit_code, ExitCode.RCLONE_TOO_OLD)
-        self.assertEqual(rep.problems(), ["Found rclone 1.60.1; Arch Drive needs 1.66.0 or newer."])
+        self.assertEqual(rep.problems(), ["Found rclone 1.60.1; Mountly needs 1.66.0 or newer."])
 
     def test_missing_rclone_skips_probe(self):
         run = FakeRun()
@@ -76,7 +76,7 @@ class CheckDependenciesTest(unittest.TestCase):
 
     def test_probe_environment_and_stdin(self):
         run = FakeRun([completed(stdout="rclone v1.76.0\n")])
-        env = {"PATH": "/usr/bin", "HOME": "/h", "RCLONE_CONFIG": "/x", "RCLONE_CONFIG_ARCHDRIVE_TOKEN": "t", "RCLONE_VERBOSE": "9"}
+        env = {"PATH": "/usr/bin", "HOME": "/h", "RCLONE_CONFIG": "/x", "RCLONE_CONFIG_MOUNTLY_TOKEN": "t", "RCLONE_VERBOSE": "9"}
         check_dependencies(self.which(), run, env)
         kw = run.kwargs[0]
         self.assertEqual(kw["env"], {"PATH": "/usr/bin", "HOME": "/h"})

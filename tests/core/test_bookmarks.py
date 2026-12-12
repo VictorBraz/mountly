@@ -3,7 +3,7 @@ import stat
 import tempfile
 import unittest
 
-from arch_drive.core.bookmarks import add_bookmark, remove_bookmark
+from mountly.core.bookmarks import add_bookmark, relabel_bookmark, remove_bookmark
 
 
 class BookmarksTest(unittest.TestCase):
@@ -68,6 +68,16 @@ class BookmarksTest(unittest.TestCase):
         add_bookmark(self.file, "/home/u/Drive2")
         self.assertTrue(remove_bookmark(self.file, "/home/u/Drive"))
         self.assertEqual(self.read(), b"file:///home/u/Drive2 Google Drive\n")
+
+    def test_relabel(self):
+        os.makedirs(os.path.dirname(self.file))
+        with open(self.file, "wb") as fh:
+            fh.write(b"file:///home/u/Cloud/GoogleDrive Old\nfile:///home/u/x Old\n")
+        self.assertTrue(relabel_bookmark(self.file, self.mount, "Old"))
+        self.assertEqual(self.read(), b"file:///home/u/Cloud/GoogleDrive Google Drive\nfile:///home/u/x Old\n")
+        self.assertFalse(relabel_bookmark(self.file, self.mount, "Old"))
+        self.assertFalse(relabel_bookmark(self.file, self.mount, "Google Drive"))
+        self.assertFalse(relabel_bookmark(os.path.join(self.root, "missing"), self.mount, "Old"))
 
 
 if __name__ == "__main__":

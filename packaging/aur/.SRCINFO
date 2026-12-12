@@ -1,8 +1,8 @@
-pkgbase = arch-drive
+pkgbase = mountly
 	pkgdesc = Stream your Google Drive as a folder (rclone mount, GNOME)
 	pkgver = 0.1.0
 	pkgrel = 1
-	url = https://github.com/archdrive/arch-drive
+	url = https://github.com/mountly/mountly
 	arch = any
 	license = MIT
 	makedepends = python-build
@@ -17,7 +17,10 @@ pkgbase = arch-drive
 	depends = rclone>=1.66
 	depends = fuse3
 	optdepends = gnome-keyring: Secret Service provider
-	source = arch-drive-0.1.0.tar.gz::https://github.com/archdrive/arch-drive/archive/refs/tags/v0.1.0.tar.gz
+	provides = arch-drive
+	conflicts = arch-drive
+	replaces = arch-drive
+	source = mountly-0.1.0.tar.gz::https://github.com/mountly/mountly/archive/refs/tags/v0.1.0.tar.gz
 	sha256sums = SKIP
 
-pkgname = arch-drive
+pkgname = mountly

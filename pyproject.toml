@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "arch-drive"
+name = "mountly"
 dynamic = ["version"]
 description = "Stream your Google Drive as a folder on Linux (GNOME)"
 readme = "README.md"
@@ -12,12 +12,12 @@ classifiers = ["License :: OSI Approved :: MIT License"]
 dependencies = []
 
 [project.scripts]
-arch-drive = "arch_drive.gui.app:main"
-arch-drive-mount = "arch_drive.core.runner:main"
-arch-drive-monitor = "arch_drive.monitor.service:main"
+mountly = "mountly.gui.app:main"
+mountly-mount = "mountly.core.runner:main"
+mountly-monitor = "mountly.monitor.service:main"
 
 [tool.setuptools.dynamic]
-version = { attr = "arch_drive.__version__" }
+version = { attr = "mountly.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]

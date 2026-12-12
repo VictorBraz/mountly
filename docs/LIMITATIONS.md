@@ -1,6 +1,6 @@
 # Limitations and behavior
 
-Arch Drive mounts Google Drive with `rclone mount` and a full VFS cache. It is a streaming mount, not a sync client, and it is not a full POSIX filesystem. This page lists what differs from a local disk.
+Mountly mounts Google Drive with `rclone mount` and a full VFS cache. It is a streaming mount, not a sync client, and it is not a full POSIX filesystem. This page lists what differs from a local disk.
 
 ## Files and access
 
@@ -37,9 +37,9 @@ Fixed: `--vfs-cache-mode=full`. Other cache modes break seeking or writing for o
 | `buffer_size` | `--buffer-size` | 32M | In-memory read buffer per open file. Larger uses more RAM. |
 | `vfs_write_back` | `--vfs-write-back` | 5s | Delay after last use before upload. Longer batches rapid saves, but delays sync. |
 | `dir_cache_time` | `--dir-cache-time` | 24h | How long listings are trusted. Safe at 24h because change polling refreshes them. |
-| `poll_interval` | `--poll-interval` | 1m | How often Drive changes are fetched (minimum 10s in Arch Drive). Shorter sees remote edits sooner, more API calls. |
+| `poll_interval` | `--poll-interval` | 1m | How often Drive changes are fetched (minimum 10s in Mountly). Shorter sees remote edits sooner, more API calls. |
 | `transfers` | `--transfers` | 4 | Parallel uploads (1 to 16). More is faster but uses more RAM and can hit rate limits. |
 | `checkers` | `--checkers` | 8 | Parallel checks (1 to 32). |
 | `drive_chunk_size` | `--drive-chunk-size` | 64M | Upload chunk size (8M to 256M). Larger is faster; RAM during uploads is up to `transfers` x chunk size (4 x 64M = 256 MiB by default). |
 
-Options live in `~/.config/arch-drive/config.json` under `rclone` (or `$XDG_CONFIG_HOME/arch-drive/config.json`). Inspect the resulting command with `arch-drive-mount --dry-run`.
+Options live in `~/.config/mountly/config.json` under `rclone` (or `$XDG_CONFIG_HOME/mountly/config.json`). Inspect the resulting command with `mountly-mount --dry-run`.

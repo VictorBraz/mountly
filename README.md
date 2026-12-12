@@ -1,6 +1,6 @@
-# Arch Drive
+# Mountly
 
-Mount Google Drive as a folder on Linux. Arch Drive is a streaming mount built on `rclone mount`, not a sync client: files are fetched when opened and kept in a local cache. It is not a full POSIX filesystem, see [limitations](docs/LIMITATIONS.md).
+Mount Google Drive as a folder on Linux. Mountly is a streaming mount built on `rclone mount`, not a sync client: files are fetched when opened and kept in a local cache. It is not a full POSIX filesystem, see [limitations](docs/LIMITATIONS.md).
 
 Not affiliated with or endorsed by Google.
 
@@ -21,24 +21,24 @@ All need rclone 1.66 or newer. Ubuntu and Debian ship an older rclone, see [docs
 ## Quick start
 
 1. Install ([docs/INSTALL.md](docs/INSTALL.md)).
-2. Open Arch Drive from the application menu.
+2. Open Mountly from the application menu.
 3. Follow the setup guide to create your Google OAuth client ([docs/OAUTH.md](docs/OAUTH.md)).
 4. Click Connect. Drive appears in the Files sidebar and at `~/Cloud/GoogleDrive`.
 
 ## Architecture
 
-- GUI (`arch-drive`): setup guide, sign-in, settings, dashboard.
-- Mount runner (`arch-drive-mount`): validates config, reads secrets from the keyring, then replaces itself with `rclone mount`.
-- `arch-drive.service`: user unit that runs the mount, with restart backoff.
-- `arch-drive-monitor.service`: user unit that sends desktop notifications.
-- Core library (`arch_drive.core`): shared by all of the above.
+- GUI (`mountly`): setup guide, sign-in, settings, dashboard.
+- Mount runner (`mountly-mount`): validates config, reads secrets from the keyring, then replaces itself with `rclone mount`.
+- `mountly.service`: user unit that runs the mount, with restart backoff.
+- `mountly-monitor.service`: user unit that sends desktop notifications.
+- Core library (`mountly.core`): shared by all of the above.
 
 Secret flow:
 
 ```text
 user -> GUI -> Google (browser, loopback redirect) -> tokens
 GUI -> login keyring (libsecret)
-arch-drive-mount -> keyring -> RCLONE_CONFIG_ARCHDRIVE_* environment -> rclone
+mountly-mount -> keyring -> RCLONE_CONFIG_MOUNTLY_* environment -> rclone
 ```
 
 ## Security model

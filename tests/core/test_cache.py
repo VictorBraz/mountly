@@ -3,8 +3,8 @@ import os
 import tempfile
 import unittest
 
-from arch_drive.core import cache
-from arch_drive.core.cache import CacheBusy, DirtyCache, CacheUnsafe, clear_cache, dirty_files, list_cached_files, cache_usage
+from mountly.core import cache
+from mountly.core.cache import CacheBusy, DirtyCache, CacheUnsafe, clear_cache, dirty_files, list_cached_files, cache_usage
 
 
 class CacheTest(unittest.TestCase):
@@ -13,8 +13,8 @@ class CacheTest(unittest.TestCase):
         self.addCleanup(td.cleanup)
         self.root = os.path.realpath(td.name)
         self.cache = os.path.join(self.root, "cache")
-        self.data = os.path.join(self.cache, "vfs", "archdrive")
-        self.meta = os.path.join(self.cache, "vfsMeta", "archdrive")
+        self.data = os.path.join(self.cache, "vfs", "mountly")
+        self.meta = os.path.join(self.cache, "vfsMeta", "mountly")
         os.makedirs(self.data)
         os.makedirs(self.meta)
 
@@ -93,7 +93,7 @@ class CacheTest(unittest.TestCase):
         with self.assertRaises(DirtyCache):
             clear_cache(self.cache, unit_active=False)
 
-    def test_clear_removes_only_archdrive_subfolders(self):
+    def test_clear_removes_only_mountly_subfolders(self):
         self.add("a")
         self.add("sub/b")
         keep = os.path.join(self.cache, "keep.txt")
@@ -120,7 +120,7 @@ class CacheTest(unittest.TestCase):
         clear_cache(self.cache, unit_active=False)
         self.assertEqual(os.listdir(self.cache), [])
 
-    def test_clear_refuses_symlinked_archdrive(self):
+    def test_clear_refuses_symlinked_mountly(self):
         target = os.path.join(self.root, "precious3")
         os.makedirs(target)
         with open(os.path.join(target, "f"), "w") as fh:

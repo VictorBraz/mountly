@@ -13,15 +13,15 @@ gi.require_version('Secret', '1')
 from gi.repository import Adw, Gtk, Secret"
   # No Google, no config: must fail cleanly with a defined exit code, never a traceback.
   set +e
-  out=$(HOME=$(mktemp -d) arch-drive-mount --check 2>&1)
+  out=$(HOME=$(mktemp -d) mountly-mount --check 2>&1)
   rc=$?
   set -e
   echo "$out"
   case "$rc" in 0|75|78|79|80|81|82|83) ;; *) echo "unexpected exit $rc" >&2; exit 1;; esac
-  case "$out" in *Traceback*) echo "traceback in arch-drive-mount --check" >&2; exit 1;; esac
-  test -f /usr/share/applications/io.github.archdrive.ArchDrive.desktop
-  test -f /usr/lib/systemd/user/arch-drive.service
-  test -f /usr/lib/systemd/user/arch-drive-monitor.service
+  case "$out" in *Traceback*) echo "traceback in mountly-mount --check" >&2; exit 1;; esac
+  test -f /usr/share/applications/io.github.mountly.Mountly.desktop
+  test -f /usr/lib/systemd/user/mountly.service
+  test -f /usr/lib/systemd/user/mountly-monitor.service
 }
 
 mkdir -p out
