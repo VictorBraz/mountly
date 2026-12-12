@@ -21,6 +21,6 @@ pkgbase = mountly
 	conflicts = arch-drive
 	replaces = arch-drive
 	source = mountly-0.1.0.tar.gz::https://github.com/VictorBraz/mountly/archive/refs/tags/v0.1.0.tar.gz
-	sha256sums = SKIP
+	sha256sums = c1a3661ac5f32513d36e1ee03d86521876bc1536e4ae223a5e84cad78a72b5f2
 
 pkgname = mountly
