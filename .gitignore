@@ -1,0 +1,8 @@
+dist/
+build/
+*.egg-info
+__pycache__
+packaging/arch/*.tar.gz
+packaging/arch/*.pkg.tar.*
+packaging/arch/pkg
+packaging/arch/src

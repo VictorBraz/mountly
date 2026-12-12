@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arch-drive"
+dynamic = ["version"]
+description = "Stream your Google Drive as a folder on Linux (GNOME)"
+readme = "README.md"
+requires-python = ">=3.12"
+classifiers = ["License :: OSI Approved :: MIT License"]
+dependencies = []
+
+[project.scripts]
+arch-drive = "arch_drive.gui.app:main"
+arch-drive-mount = "arch_drive.core.runner:main"
+arch-drive-monitor = "arch_drive.monitor.service:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "arch_drive.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]

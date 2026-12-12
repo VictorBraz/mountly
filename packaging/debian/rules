@@ -1,0 +1,11 @@
+#!/usr/bin/make -f
+export PYBUILD_NAME=arch-drive
+export PYBUILD_SYSTEM=pyproject
+
+%:
+	dh $@ --with python3 --buildsystem=pybuild
+
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	PYTHONPATH=src python3 -m unittest discover -s tests -t .
+endif

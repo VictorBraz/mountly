@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Arch Drive
+Comment=Stream your Google Drive as a folder
+Exec=arch-drive
+Icon=io.github.archdrive.ArchDrive
+Terminal=false
+Categories=GTK;GNOME;Network;FileTransfer;
+Keywords=Google;Drive;cloud;mount;rclone;
+StartupNotify=true
+SingleMainWindow=true

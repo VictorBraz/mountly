@@ -1,0 +1,5 @@
+data/io.github.archdrive.ArchDrive.desktop usr/share/applications
+data/io.github.archdrive.ArchDrive.metainfo.xml usr/share/metainfo
+data/icons/hicolor/scalable/apps/io.github.archdrive.ArchDrive.svg usr/share/icons/hicolor/scalable/apps
+data/systemd/arch-drive.service usr/lib/systemd/user
+data/systemd/arch-drive-monitor.service usr/lib/systemd/user
