@@ -1,5 +1,7 @@
 #!/bin/sh
-# Release gate: all packaging versions match the tag, and the AUR PKGBUILD has real checksums.
+# Release gate: every packaging version matches the tag.
+# The AUR checksum is NOT checked here: it hashes the tag's own tarball, so it can only be
+# filled in after the release exists (see packaging/aur/update.sh / make aur-update).
 # Usage: packaging/ci/check-release.sh vX.Y.Z
 set -eu
 cd "$(dirname "$0")/../.."
@@ -19,9 +21,4 @@ check "debian/changelog" "$(sed -n '1s/^[^(]*(\([^)]*\)).*$/\1/p' packaging/debi
 check "mountly.spec" "$(sed -n 's/^Version:[[:space:]]*//p' packaging/rpm/mountly.spec)"
 check "arch PKGBUILD" "$(sed -n 's/^pkgver=//p' packaging/arch/PKGBUILD)"
 check "aur PKGBUILD" "$(sed -n 's/^pkgver=//p' packaging/aur/PKGBUILD)"
-
-if grep -E '^sha256sums=.*SKIP' packaging/aur/PKGBUILD >/dev/null; then
-  echo "packaging/aur/PKGBUILD still has SKIP in sha256sums; run updpkgsums for the tagged tarball" >&2
-  fail=1
-fi
 exit "$fail"

@@ -151,10 +151,8 @@ class DistroPackagesTest(unittest.TestCase):
     def test_release_gate(self):
         script = ROOT / "packaging" / "ci" / "check-release.sh"
         ok = subprocess.run(["sh", str(script), f"v{__version__}"], capture_output=True, text=True)
-        # The AUR PKGBUILD ships a SKIP placeholder, so the gate must reject it (and only for that reason).
-        self.assertNotEqual(ok.returncode, 0)
-        self.assertIn("SKIP", ok.stderr)
-        self.assertNotIn("version mismatch", ok.stderr)
+        # Versions match the current tag; the AUR SKIP placeholder must not block a release.
+        self.assertEqual(ok.returncode, 0, ok.stderr)
         bad = subprocess.run(["sh", str(script), "v9.9.9"], capture_output=True, text=True)
         self.assertIn("version mismatch", bad.stderr)
 

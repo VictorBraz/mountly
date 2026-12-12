@@ -1,4 +1,4 @@
-# Maintainer:
+# Maintainer: VictorBraz <12659786+VictorBraz@users.noreply.github.com>
 pkgname=mountly
 pkgver=0.1.0
 pkgrel=1
@@ -14,7 +14,7 @@ provides=('arch-drive')
 makedepends=(python-build python-installer 'python-setuptools>=68' python-wheel)
 # Tag v$pkgver must exist on the upstream repository before publishing.
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-# Run updpkgsums after setting the final tag; SKIP is a placeholder and must not be published.
+# SKIP is a placeholder until a release exists: run `make aur-update TAG=v$pkgver` before publishing to the AUR.
 sha256sums=('SKIP')
 
 build() {

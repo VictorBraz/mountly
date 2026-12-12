@@ -33,3 +33,9 @@ PYTHONPATH=src python -m unittest discover -s tests -t .
 - Never use real Google credentials or a real Drive in tests. Use the fakes in `tests/fakes.py` and addresses like `me@example.com`.
 
 By contributing you agree your work is licensed under the [MIT License](LICENSE).
+
+## Releasing (maintainers)
+
+1. Bump the version in `src/mountly/__init__.py`, `packaging/debian/changelog`, `packaging/rpm/mountly.spec`, `packaging/arch/PKGBUILD` and `packaging/aur/PKGBUILD`. Check with `make release-check TAG=vX.Y.Z`.
+2. Commit, then `git tag vX.Y.Z && git push origin main vX.Y.Z`. CI builds the .deb, .rpm and Arch packages and attaches them to the GitHub release.
+3. After the release exists: `make aur-update TAG=vX.Y.Z` pins the AUR checksum. Commit it, then copy `packaging/aur/PKGBUILD` and `.SRCINFO` into the AUR repo and push.

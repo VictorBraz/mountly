@@ -14,7 +14,7 @@ ICON_SIZES := 16 24 32 48 64 128 256 512
 SCRIPTS := mountly:mountly.gui.app mountly-mount:mountly.core.runner mountly-monitor:mountly.monitor.service
 UNITS := mountly.service mountly-monitor.service
 
-.PHONY: test run units dist install uninstall clean check-paths deb rpm arch srcinfo release-check
+.PHONY: test run units dist install uninstall clean check-paths deb rpm arch srcinfo release-check aur-update
 
 test:
 	PYTHONPATH=src $(PYTHON) -m unittest discover -s tests -t .
@@ -62,6 +62,10 @@ arch: dist
 # Usage: make release-check TAG=v0.1.0
 release-check:
 	sh packaging/ci/check-release.sh "$(TAG)"
+
+# After the GitHub release exists. Usage: make aur-update TAG=v0.1.0
+aur-update:
+	sh packaging/aur/update.sh "$(TAG)"
 
 srcinfo:
 	cd packaging/aur && makepkg --printsrcinfo > .SRCINFO
